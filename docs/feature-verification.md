@@ -1,0 +1,77 @@
+# 功能手动验证清单（多页面读取 + Web 提供器诊断）
+
+上游 v5.4.0 为新底座后重新实现的两个自研功能，发布前需按本清单手动验证。
+自动化门禁（`npm run check`）覆盖构建与单测，但**浏览器内行为必须手动确认**。
+
+## 前置：加载扩展
+
+1. 打开 `chrome://extensions`，右上角开启「开发者模式」。
+2. 点「加载已解压的扩展程序」，选择仓库根目录 `D:\test\gemini-nexus`。
+3. 打开任意网页，点击扩展图标打开侧栏（side panel）。
+4. 若侧栏空白/按钮无响应，先查 DevTools Console 是否报 `base`/资源路径错误。
+
+## A. 多页面读取
+
+| #   | 步骤                  | 期望结果                                                                |
+| --- | --------------------- | ----------------------------------------------------------------------- |
+| A1  | 开 3–4 个不同网页标签 | —                                                                       |
+| A2  | 点击底栏「多页」按钮  | 弹出「选择要读取的页面」对话框，先显示「正在加载标签页...」             |
+| A3  | 对话框加载完成        | 列出当前窗口的标签页，含 favicon、标题、域名                            |
+| A4  | 勾选 2–3 个页面       | 行呈选中态（勾选框填充主色），可再次点击取消                            |
+| A5  | 点「确定」            | 对话框关闭，「多页」按钮呈激活态                                        |
+| A6  | 发送「总结这些页面」  | 模型回复内容覆盖所选页面，且请求体内含各页 `Webpage Context (<url>)` 块 |
+
+请求体核对：侧栏 DevTools → Console，`SEND_PROMPT → parent` 日志或后端日志中，
+`systemInstruction` 应含每页一条：
+
+````
+Webpage Context (https://<host>/):
+```text
+<页面正文>
+````
+
+````
+
+## B. 单页模式回归
+
+| # | 步骤 | 期望结果 |
+|---|---|---|
+| B1 | 只选中一个网页，点底栏「页面」按钮 | 单页上下文开关激活，行为与旧版一致 |
+| B2 | 发送消息 | `systemInstruction` 含单条 `Webpage Context (reference only; ...)` |
+
+## C. 上下文超长告警
+
+代码阈值：`PAGE_CONTEXT_WARNING_THRESHOLD = 120000`（字符）。
+
+| # | 步骤 | 期望结果 |
+|---|---|---|
+| C1 | 勾选一个正文极长的页面（或同时勾选多个，累计 > 12 万字符） | 发消息时状态栏出现超长告警提示，约 5 秒后自动消失 |
+| C2 | 未超阈值时 | 无告警 |
+
+## D. Web 提供器诊断日志
+
+触发一次网页失败（如登出 Gemini 网页版使会话过期），在侧栏/后台 DevTools Console 应看到：
+
+| 场景 | 期望日志前缀 |
+|---|---|
+| 发起请求 | `[Gemini Web] Requesting model: <model>` |
+| 响应体为空 | `[Gemini Web] Response body is empty` + `{status,statusText,contentType,responseUrl}` |
+| 无法解析响应 | `[Gemini Web] Unparseable response` + `{status,...,rawLength,firstChunkSample,bufferSample}` |
+
+## E. 自动化门禁
+
+```bash
+npm run check   # format:check + build + tsc --noEmit + knip + vitest
+````
+
+期望：全部通过（当前 202 文件 / 1443 通过 / 1 跳过）。
+
+## 记录
+
+| 项                | 结果 | 备注 |
+| ----------------- | ---- | ---- |
+| A 多页面读取      | ☐    |      |
+| B 单页回归        | ☐    |      |
+| C 超长告警        | ☐    |      |
+| D 诊断日志        | ☐    |      |
+| E `npm run check` | ☐    |      |
