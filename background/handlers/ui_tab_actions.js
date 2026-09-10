@@ -17,7 +17,7 @@ function getLockedTabId(context) {
     return context.controlManager ? context.controlManager.getTargetTabId() : null;
 }
 
-async function queryOpenTabs(context) {
+async function queryOpenTabs(context, request) {
     const tabQuery = { currentWindow: true };
     const groupId = context.controlManager?.getControlledGroupId?.();
     const windowId = context.controlManager?.getControlledWindowId?.();
@@ -33,6 +33,7 @@ async function queryOpenTabs(context) {
     return {
         tabs: tabs.map((tab) => toControlTabSummary(tab)),
         lockedTabId: getLockedTabId(context),
+        source: request?.source || 'default',
     };
 }
 
@@ -40,12 +41,13 @@ export function handleGetOpenTabs(context, request, sender, sendResponse) {
     (async () => {
         let payload;
         try {
-            payload = await queryOpenTabs(context);
+            payload = await queryOpenTabs(context, request);
         } catch (error) {
             console.error('Open tabs lookup error', error);
             payload = {
                 tabs: [],
                 lockedTabId: getLockedTabId(context),
+                source: request?.source || 'default',
                 error: getErrorMessage(error),
             };
             try {

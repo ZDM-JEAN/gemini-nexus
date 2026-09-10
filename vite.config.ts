@@ -22,6 +22,23 @@ function copySidepanelPreload(): Plugin {
     };
 }
 
+// esbuild preserves a leading `#!` hashbang, but vitest's module runner (and
+// any ESM parse) treats it as a syntax error in imported modules. Node only
+// strips hashbangs from entry files, so strip it here for every consumer. The
+// script entry points still carry their hashbang on disk for direct execution.
+function stripShebang(): Plugin {
+    return {
+        name: 'strip-shebang',
+        enforce: 'pre',
+        transform(code) {
+            if (code.startsWith('#!')) {
+                return { code: code.replace(/^#![^\n]*\n/, ''), map: null };
+            }
+            return null;
+        },
+    };
+}
+
 export default defineConfig(() => {
     return {
         // Chrome extension pages (especially sandboxed ones) must load assets
@@ -32,7 +49,7 @@ export default defineConfig(() => {
             port: 3000,
             host: '0.0.0.0',
         },
-        plugins: [copySidepanelPreload()],
+        plugins: [stripShebang(), copySidepanelPreload()],
         build: {
             chunkSizeWarningLimit: 1600,
             rollupOptions: {

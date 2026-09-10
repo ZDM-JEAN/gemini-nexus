@@ -39,3 +39,9 @@ coverage/
 assets/logo-concepts/
 .superpowers/
 .trellis/
+
+# Claude Code local overrides (keep .claude/settings.json tracked)
+.claude/settings.local.json
+
+# Personal docs
+project_docs/

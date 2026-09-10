@@ -43,6 +43,40 @@ export function handleCheckPageContext(context, request, sender, sendResponse) {
     });
 }
 
+const PAGE_CONTEXT_WARNING_THRESHOLD = 120000;
+
+export function handleCheckPageContextWarning(context, request, sender, sendResponse) {
+    respondWithUiTask(sendResponse, async () => {
+        const pageContexts = Array.isArray(request.pageContexts) ? request.pageContexts : [];
+        const details = [];
+
+        if (pageContexts.length > 0) {
+            for (const ctx of pageContexts) {
+                if (!ctx || !ctx.id) continue;
+                const content = await getActiveTabContent(ctx.id);
+                details.push({
+                    id: ctx.id,
+                    title: ctx.title || ctx.url || 'Page',
+                    length: content ? content.length : 0,
+                });
+            }
+        } else {
+            const tab = await getRequestTab(context, request, sender);
+            const content = await getActiveTabContent(tab?.id || null);
+            details.push({ id: null, title: 'Current Page', length: content ? content.length : 0 });
+        }
+
+        const totalLength = details.reduce((sum, item) => sum + (item.length || 0), 0);
+        return {
+            action: 'PAGE_CONTEXT_WARNING',
+            totalLength,
+            warningThreshold: PAGE_CONTEXT_WARNING_THRESHOLD,
+            details,
+            overLimit: totalLength > PAGE_CONTEXT_WARNING_THRESHOLD,
+        };
+    });
+}
+
 async function sendSelectionResult(context, request, sender, tabId) {
     let selection = '';
     try {

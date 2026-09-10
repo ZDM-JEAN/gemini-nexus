@@ -82,6 +82,7 @@ export class PromptController {
             model: selectedModel,
             webThinkingLevel: conn.webThinkingLevel,
             includePageContext: this.app.pageContextActive,
+            pageContexts: this.app.getPageContexts ? this.app.getPageContexts() : [],
             enableBrowserControl: this.app.browserControlActive,
             hostIsTab: this.app.hostIsTab === true,
             enableMcpTools,
@@ -337,6 +338,14 @@ export class PromptController {
             textLen: (text || '').length,
             files: Array.isArray(files) ? files.length : 0,
         });
+
+        if (this.app.pageContextActive) {
+            sendToBackground({
+                action: 'CHECK_PAGE_CONTEXT_WARNING',
+                pageContexts: this.app.getPageContexts ? this.app.getPageContexts() : [],
+            });
+        }
+
         sendToBackground(payload);
     }
 

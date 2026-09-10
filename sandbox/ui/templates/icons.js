@@ -257,6 +257,17 @@ export const TemplateIcons = {
             <path d="M16 17H8"></path>
         </svg>
     `,
+    /* Stacked pages: read several tabs into chat context at once. */
+    MULTI_PAGE: icon`
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="8" y="3" width="13" height="13" rx="2"></rect>
+            <path d="M4 7v12a2 2 0 0 0 2 2h12"></path>
+            <path d="M12 7h6"></path>
+            <path d="M12 11h6"></path>
+        </svg>
+    `,
     /* Wand sparkles — matches AMC-WebUI CommandIcon 'artifacts' => lucide Wand2/WandSparkles. */
     ARTIFACTS: icon`
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"

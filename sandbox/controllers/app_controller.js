@@ -1,7 +1,7 @@
 import { MessageHandler } from './message_handler.js';
 import { SessionFlowController } from './session_flow.js';
 import { PromptController } from './prompt.js';
-import { t } from '../core/i18n.js';
+import { t, formatT } from '../core/i18n.js';
 import { saveSessionsToStorage, sendToBackground } from '../../shared/messaging/index.js';
 import {
     DEFAULT_PROVIDER,
@@ -14,6 +14,7 @@ import {
 } from '../../shared/models/web_thinking.js';
 import { isDedicatedApiProvider } from '../../shared/settings/dedicated_providers.js';
 import { formatLiveArtifactFollowupPrompt } from '../core/live_artifacts.js';
+import { MultiPageDialog } from '../ui/multi_page_dialog.js';
 
 export class AppController {
     constructor(sessionManager, uiController, imageManager) {
@@ -25,6 +26,7 @@ export class AppController {
         this.isGenerating = false;
         this.generatingSessionId = null;
         this.pageContextActive = false;
+        this.pageContexts = [];
         this.browserControlActive = false;
         this.liveArtifactsEnabled = false;
         this.sidePanelScope = DEFAULT_SIDE_PANEL_SCOPE;
@@ -71,6 +73,41 @@ export class AppController {
     _checkPageContent() {
         this.ui.updateStatus(t('readingPage'));
         sendToBackground({ action: 'CHECK_PAGE_CONTEXT' });
+    }
+
+    openMultiPageDialog() {
+        if (!this.multiPageDialog) {
+            this.multiPageDialog = new MultiPageDialog(this);
+        }
+        this.multiPageDialog.open();
+    }
+
+    setPageContexts(contexts) {
+        this.pageContexts = Array.isArray(contexts) ? contexts : [];
+
+        const button = document.getElementById('multi-page-btn');
+        const active = this.pageContexts.length > 0;
+        if (button) {
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+        }
+
+        // Multi-page selection implies page context is sent even though the
+        // single-page toggle stays untouched.
+        this.pageContextActive = active;
+
+        if (active) {
+            this.ui.updateStatus(`${t('readingPage')} (${this.pageContexts.length})`);
+            setTimeout(() => {
+                if (!this.isGenerating) this.ui.updateStatus('');
+            }, 3000);
+        } else {
+            this.ui.updateStatus('');
+        }
+    }
+
+    getPageContexts() {
+        return this.pageContexts;
     }
 
     toggleLiveArtifacts(forceState = null) {
@@ -458,6 +495,13 @@ export class AppController {
                 return;
             }
             if (payload.action === 'OPEN_TABS_RESULT') {
+                if (payload.source === 'multipage') {
+                    if (this.multiPageDialog) {
+                        this.multiPageDialog.updateTabs(payload.error ? [] : payload.tabs);
+                    }
+                    if (payload.error) this.ui.updateStatus(payload.error);
+                    return;
+                }
                 if (payload.error) {
                     this.ui.updateStatus(payload.error);
                     setTimeout(() => {
@@ -491,6 +535,18 @@ export class AppController {
                 setTimeout(() => {
                     if (!this.isGenerating) this.ui.updateStatus('');
                 }, 3000);
+                return;
+            }
+
+            if (payload.action === 'PAGE_CONTEXT_WARNING') {
+                if (payload.overLimit === true) {
+                    const total = new Intl.NumberFormat().format(payload.totalLength || 0);
+                    const threshold = new Intl.NumberFormat().format(payload.warningThreshold || 0);
+                    this.ui.updateStatus(formatT('pageContextWarning', { total, threshold }));
+                    setTimeout(() => {
+                        if (!this.isGenerating) this.ui.updateStatus('');
+                    }, 5000);
+                }
                 return;
             }
 

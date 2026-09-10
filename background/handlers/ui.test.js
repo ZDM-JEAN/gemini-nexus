@@ -293,6 +293,7 @@ describe('UIMessageHandler browser control tab ownership', () => {
                 tabId: 123,
                 tabs: [],
                 lockedTabId: 1,
+                source: 'default',
                 error: 'Tabs unavailable',
             })
         );

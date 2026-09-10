@@ -17,6 +17,9 @@ import {
 import { debugLog } from '../../shared/logging/debug.js';
 import { WEB_CLIENT_CAPABILITIES, assertAuthToken } from './shared/web_auth.js';
 
+// Max characters of raw stream text kept in diagnostic logs.
+const LOG_SNIPPET_LIMIT = 300;
+
 async function handleFileUploads(files, signal, uploadContext) {
     const normalizedFiles = normalizeUserAttachments(files);
     if (normalizedFiles.length === 0) return [];
@@ -116,7 +119,13 @@ async function fetchStream(endpoint, atValue, fReq, headers, signal) {
     if (!response.ok) {
         throw new Error(`Network Error: ${response.status} ${response.statusText}`);
     }
-    return response.body.getReader();
+    return {
+        reader: response.body ? response.body.getReader() : null,
+        status: response.status,
+        statusText: response.statusText,
+        contentType: response.headers.get('content-type') || '',
+        responseUrl: response.url || endpoint,
+    };
 }
 
 /**
@@ -131,7 +140,10 @@ export async function sendWebMessage(
     onUpdate,
     options = {}
 ) {
-    debugLog(`[Gemini Web] Requesting model: ${model}`);
+    debugLog(`[Gemini Web] Requesting model: ${model}`, {
+        promptLength: prompt ? prompt.length : 0,
+        fileCount: Array.isArray(files) ? files.length : 0,
+    });
     const requestId = generateUUID();
     const normalizedThinkingLevel = normalizeWebThinkingLevelForModel(model, options.thinkingLevel);
     const temporaryChat = options.temporaryChat === true;
@@ -186,12 +198,25 @@ export async function sendWebMessage(
     const endpoint = buildEndpoint(context.authUser, queryParams);
 
     debugLog(`[Gemini Web] Sending request to ${endpoint}`);
-    const reader = await fetchStream(endpoint, context.atValue, fReq, headers, signal);
+    const stream = await fetchStream(endpoint, context.atValue, fReq, headers, signal);
+    const reader = stream.reader;
+
+    if (!reader) {
+        console.warn('[Gemini Web] Response body is empty', {
+            status: stream.status,
+            statusText: stream.statusText,
+            contentType: stream.contentType,
+            responseUrl: stream.responseUrl,
+        });
+        throw new Error('Empty response body from Gemini Web.');
+    }
 
     const decoder = new TextDecoder('utf-8');
     let buffer = '';
     let finalResult = null;
     let isFirstChunk = true;
+    let rawLength = 0;
+    let firstChunkSample = '';
     // True if the stream ended abnormally (reader error) AFTER at least one
     // parsed result arrived. In that case we have a partial/truncated reply:
     // we surface it as truncated rather than success so the UI does not treat
@@ -205,6 +230,10 @@ export async function sendWebMessage(
             if (done) break;
 
             const chunk = decoder.decode(value, { stream: true });
+            rawLength += chunk.length;
+            if (!firstChunkSample && chunk) {
+                firstChunkSample = chunk.substring(0, LOG_SNIPPET_LIMIT);
+            }
 
             if (isFirstChunk) {
                 if (
@@ -212,7 +241,7 @@ export async function sendWebMessage(
                     chunk.includes('<html') ||
                     chunk.includes('Sign in')
                 ) {
-                    throw new Error('未登录 (Session expired)');
+                    throw new Error('Not logged in (Session expired)');
                 }
                 isFirstChunk = false;
             }
@@ -235,7 +264,7 @@ export async function sendWebMessage(
         }
     } catch (error) {
         if (error.name === 'AbortError') throw error;
-        if (error.message.includes('未登录')) throw error;
+        if (error.message.includes('Not logged in')) throw error;
         // Mid-stream network error after partial content: do NOT swallow as
         // success. Record the error so the caller can surface a truncated
         // reply instead of treating it as a complete one.
@@ -263,7 +292,7 @@ export async function sendWebMessage(
             buffer.includes('<html') ||
             /\bSign in\b/i.test(buffer)
         ) {
-            throw new Error('未登录 (Session expired)');
+            throw new Error('Not logged in (Session expired)');
         }
         // Prefer the real stream failure over a generic empty-parse message so
         // callers and logs see the underlying network/SW abort reason.
@@ -274,6 +303,15 @@ export async function sendWebMessage(
         }
         const sample = buffer.substring(0, 240).replace(/\s+/g, ' ').trim();
         const hint = classifyEmptyWebResponseBuffer(buffer);
+        console.warn('[Gemini Web] Unparseable response', {
+            status: stream.status,
+            statusText: stream.statusText,
+            contentType: stream.contentType,
+            responseUrl: stream.responseUrl,
+            rawLength,
+            firstChunkSample,
+            bufferSample: buffer.substring(0, LOG_SNIPPET_LIMIT),
+        });
         debugLog('Invalid response buffer sample:', sample);
         throw new Error(
             `No valid response found. Check network. ${hint}${

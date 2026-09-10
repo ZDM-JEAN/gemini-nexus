@@ -31,6 +31,10 @@ export const FooterTemplate = `
                                 ${TemplateIcons.PAGE_CONTEXT}
                                 <span data-i18n="pageContext">Page</span>
                             </button>
+                            <button id="multi-page-btn" class="tool-btn tool-toggle" data-i18n-title="multiPageTooltip" title="Chat with multiple pages" aria-pressed="false">
+                                ${TemplateIcons.MULTI_PAGE}
+                                <span data-i18n="multiPage">Multi</span>
+                            </button>
                             <button id="browser-control-btn" class="tool-btn tool-toggle" data-i18n-title="browserControlTooltip" title="Allow model to control browser" aria-pressed="false">
                                 ${TemplateIcons.BROWSER_CONTROL}
                                 <span data-i18n="browserControl">Control</span>

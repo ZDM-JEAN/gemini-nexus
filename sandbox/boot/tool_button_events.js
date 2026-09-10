@@ -158,4 +158,12 @@ export function bindToolButtonEvents(app, ui) {
             if (ui.inputFn) ui.inputFn.focus();
         });
     }
+
+    const multiPageBtn = document.getElementById('multi-page-btn');
+    if (multiPageBtn) {
+        multiPageBtn.addEventListener('click', () => {
+            app.openMultiPageDialog();
+            if (ui.inputFn) ui.inputFn.focus();
+        });
+    }
 }

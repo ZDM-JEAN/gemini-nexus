@@ -132,3 +132,48 @@
     left: -9999px;
     top: 0;
 }
+
+/* Multi-page context dialog */
+.multi-page-loading {
+    padding: 24px;
+    text-align: center;
+    color: var(--text-tertiary);
+    font-size: 13px;
+}
+
+.multi-page-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    flex-shrink: 0;
+}
+
+.multi-page-actions #multi-page-clear {
+    margin-right: auto;
+}
+
+.multi-page-item.selected {
+    background: var(--bg-active-tab);
+    color: var(--text-active-tab);
+}
+
+.multi-page-check {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+    border-radius: 4px;
+    border: 2px solid var(--border-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.multi-page-item.selected .multi-page-check {
+    background: var(--primary);
+    border-color: var(--primary);
+}
+
+.multi-page-item.selected .multi-page-check svg {
+    stroke: #fff;
+}

@@ -14,7 +14,11 @@ import {
     handleMcpTestConnection,
     handleMcpDisconnect,
 } from './ui_mcp_tools.js';
-import { handleCheckPageContext, handleGetActiveSelection } from './ui_page_context.js';
+import {
+    handleCheckPageContext,
+    handleCheckPageContextWarning,
+    handleGetActiveSelection,
+} from './ui_page_context.js';
 import { handleProviderModelList } from './ui_provider_models.js';
 import {
     handleOpenSidePanel,
@@ -100,6 +104,11 @@ export class UIMessageHandler {
 
         if (request.action === 'CHECK_PAGE_CONTEXT') {
             handleCheckPageContext(context, request, sender, sendResponse);
+            return true;
+        }
+
+        if (request.action === 'CHECK_PAGE_CONTEXT_WARNING') {
+            handleCheckPageContextWarning(context, request, sender, sendResponse);
             return true;
         }
 

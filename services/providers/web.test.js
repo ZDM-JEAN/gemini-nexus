@@ -16,6 +16,17 @@ function makeStream(text) {
     };
 }
 
+function makeResponse(text) {
+    return {
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        headers: { get: () => '' },
+        url: 'https://gemini.google.com/',
+        body: makeStream(text),
+    };
+}
+
 function buildGeminiLine(text = 'PROJECT_OK') {
     const candidate = [];
     candidate[0] = 'rc_1';
@@ -30,10 +41,7 @@ function buildGeminiLine(text = 'PROJECT_OK') {
 
 describe('sendWebMessage', () => {
     it('uses current Gemini web endpoint query and request headers while preserving stream parsing', async () => {
-        global.fetch = vi.fn().mockResolvedValue({
-            ok: true,
-            body: makeStream(buildGeminiLine()),
-        });
+        global.fetch = vi.fn().mockResolvedValue(makeResponse(buildGeminiLine()));
 
         const context = {
             atValue: 'at-token',
@@ -84,10 +92,7 @@ describe('sendWebMessage', () => {
     });
 
     it('uses the captured Gemini 3.8 Flash Web model contract', async () => {
-        global.fetch = vi.fn().mockResolvedValue({
-            ok: true,
-            body: makeStream(buildGeminiLine()),
-        });
+        global.fetch = vi.fn().mockResolvedValue(makeResponse(buildGeminiLine()));
 
         await sendWebMessage(
             'hello',
@@ -115,10 +120,7 @@ describe('sendWebMessage', () => {
     });
 
     it('sends the selected Gemini Web thinking mode as native side-channel metadata', async () => {
-        global.fetch = vi.fn().mockResolvedValue({
-            ok: true,
-            body: makeStream(buildGeminiLine()),
-        });
+        global.fetch = vi.fn().mockResolvedValue(makeResponse(buildGeminiLine()));
 
         await sendWebMessage(
             '只回复 PROJECT_OK',
@@ -146,10 +148,7 @@ describe('sendWebMessage', () => {
     });
 
     it('marks Gemini Web requests as temporary chats in the native payload and header', async () => {
-        global.fetch = vi.fn().mockResolvedValue({
-            ok: true,
-            body: makeStream(buildGeminiLine()),
-        });
+        global.fetch = vi.fn().mockResolvedValue(makeResponse(buildGeminiLine()));
 
         await sendWebMessage(
             '只回复 PROJECT_OK',
@@ -177,10 +176,7 @@ describe('sendWebMessage', () => {
     });
 
     it('normalizes Pro minimal thinking to native standard without prompt prefixes', async () => {
-        global.fetch = vi.fn().mockResolvedValue({
-            ok: true,
-            body: makeStream(buildGeminiLine()),
-        });
+        global.fetch = vi.fn().mockResolvedValue(makeResponse(buildGeminiLine()));
 
         await sendWebMessage(
             'Solve it.',
@@ -208,10 +204,7 @@ describe('sendWebMessage', () => {
     });
 
     it('does not send, persist, or mutate stale native three-id conversation context', async () => {
-        global.fetch = vi.fn().mockResolvedValue({
-            ok: true,
-            body: makeStream(buildGeminiLine()),
-        });
+        global.fetch = vi.fn().mockResolvedValue(makeResponse(buildGeminiLine()));
 
         const context = {
             atValue: 'at-token',
@@ -281,10 +274,7 @@ describe('sendWebMessage', () => {
                 status: 200,
                 text: () => Promise.resolve('/contrib_service/ttl_1d/upload-id'),
             })
-            .mockResolvedValueOnce({
-                ok: true,
-                body: makeStream(buildGeminiLine()),
-            });
+            .mockResolvedValueOnce(makeResponse(buildGeminiLine()));
 
         const context = {
             atValue: 'at-token',
@@ -349,10 +339,7 @@ describe('sendWebMessage', () => {
                 status: 200,
                 text: () => Promise.resolve('/contrib_service/ttl_1d/upload-id'),
             })
-            .mockResolvedValueOnce({
-                ok: true,
-                body: makeStream(buildGeminiLine()),
-            });
+            .mockResolvedValueOnce(makeResponse(buildGeminiLine()));
 
         await sendWebMessage(
             '分析这张图',
@@ -470,6 +457,10 @@ describe('sendWebMessage', () => {
         const chunk = encoder.encode(buildGeminiLine());
         global.fetch = vi.fn().mockResolvedValue({
             ok: true,
+            status: 200,
+            statusText: 'OK',
+            headers: { get: () => '' },
+            url: 'https://gemini.google.com/',
             body: {
                 getReader: () => ({
                     read: vi
@@ -508,6 +499,10 @@ describe('sendWebMessage', () => {
         abortError.name = 'AbortError';
         global.fetch = vi.fn().mockResolvedValue({
             ok: true,
+            status: 200,
+            statusText: 'OK',
+            headers: { get: () => '' },
+            url: 'https://gemini.google.com/',
             body: {
                 getReader: () => ({
                     read: vi.fn().mockRejectedValueOnce(abortError),
