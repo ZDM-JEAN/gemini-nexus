@@ -100,15 +100,16 @@ describe('install / uninstall', () => {
     it.skipIf(process.platform === 'win32')(
         'makes the host script executable so Chrome can exec it',
         () => {
-        const work = mkdtempSync(join(tmpdir(), 'gn-install-'));
-        const hostScriptPath = join(work, 'native-logger.js');
-        install({
-            extensionId: GN_EXTENSION_ID,
-            hostScriptPath,
-            manifestDir: join(work, 'manifest'),
-            sourceHost: fileURLToPath(new URL('./native-logger/host.js', import.meta.url)),
-        });
-        expect(statSync(hostScriptPath).mode & 0o111).toBeTruthy(); // any execute bit
-        rmSync(work, { recursive: true, force: true });
-    });
+            const work = mkdtempSync(join(tmpdir(), 'gn-install-'));
+            const hostScriptPath = join(work, 'native-logger.js');
+            install({
+                extensionId: GN_EXTENSION_ID,
+                hostScriptPath,
+                manifestDir: join(work, 'manifest'),
+                sourceHost: fileURLToPath(new URL('./native-logger/host.js', import.meta.url)),
+            });
+            expect(statSync(hostScriptPath).mode & 0o111).toBeTruthy(); // any execute bit
+            rmSync(work, { recursive: true, force: true });
+        }
+    );
 });

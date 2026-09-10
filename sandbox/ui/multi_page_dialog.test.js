@@ -49,7 +49,9 @@ describe('MultiPageDialog', () => {
 
         dialog.open();
 
-        expect(document.getElementById('multi-page-modal').classList.contains('visible')).toBe(true);
+        expect(document.getElementById('multi-page-modal').classList.contains('visible')).toBe(
+            true
+        );
         expect(document.getElementById('multi-page-loading').hidden).toBe(false);
         expect(sendToBackground).toHaveBeenCalledWith({
             action: 'GET_OPEN_TABS',
@@ -103,8 +105,8 @@ describe('MultiPageDialog', () => {
         dialog.clearAll();
 
         expect(app.contexts).toEqual([]);
-        expect(document.querySelectorAll('#multi-page-list .multi-page-item.selected')).toHaveLength(
-            0
-        );
+        expect(
+            document.querySelectorAll('#multi-page-list .multi-page-item.selected')
+        ).toHaveLength(0);
     });
 });

@@ -312,7 +312,8 @@ export const translations = {
         clearAll: 'Clear',
         confirm: 'Confirm',
         loadingTabs: 'Loading tabs...',
-        pageContextWarning: 'Selected pages are large ({total} chars, over ~{threshold}). The Gemini web version may fail.',
+        pageContextWarning:
+            'Selected pages are large ({total} chars, over ~{threshold}). The Gemini web version may fail.',
     },
     zh: {
         searchPlaceholder: '搜索对话',
@@ -625,6 +626,7 @@ export const translations = {
         clearAll: '清空',
         confirm: '确定',
         loadingTabs: '正在加载标签页...',
-        pageContextWarning: '所选页面内容较大（{total} 字符，超过约 {threshold} 字符时网页版可能失败）。',
+        pageContextWarning:
+            '所选页面内容较大（{total} 字符，超过约 {threshold} 字符时网页版可能失败）。',
     },
 };

@@ -1,0 +1,4 @@
+# This repository is authored and CI'd with LF line endings. Declaring eol=lf
+# forces LF in the working tree on every platform (it overrides core.autocrlf),
+# so Windows checkouts match Linux and Prettier's default endOfLine=lf holds.
+* text=auto eol=lf

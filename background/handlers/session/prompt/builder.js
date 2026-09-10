@@ -24,7 +24,9 @@ export class PromptBuilder {
                     }
                 }
             } else {
-                const targetTabId = this.controlManager ? this.controlManager.getTargetTabId() : null;
+                const targetTabId = this.controlManager
+                    ? this.controlManager.getTargetTabId()
+                    : null;
                 const pageContent = await getActiveTabContent(targetTabId);
 
                 if (pageContent) {
