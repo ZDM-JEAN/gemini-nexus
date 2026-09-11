@@ -18,6 +18,11 @@ npm run package:extension   # = vite build + 组装到 artifacts/chrome-extensio
 3. 打开任意网页，点击扩展图标打开侧栏（side panel）。
 4. 改代码后需重新 `npm run package:extension`，再在扩展卡片点「重新加载」。
 
+> ⚠️ **易错点**：根目录 `D:\test\gemini-nexus` 也能被当作扩展加载（它也有 `manifest.json`），
+> 且卡片名与产物**完全相同**（都是 `Gemini Nexus`）——一旦误载，侧栏会用源码渲染并报
+> `Failed to resolve module specifier "katex/dist/katex.min.css"`，界面只剩标题。
+> 加载产物前，先把已存在的同名「根目录」卡片**移除**，避免开到错误的那一个。
+
 ## A. 多页面读取
 
 | #   | 步骤                  | 期望结果                                                                |
