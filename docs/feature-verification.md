@@ -3,12 +3,20 @@
 上游 v5.4.0 为新底座后重新实现的两个自研功能，发布前需按本清单手动验证。
 自动化门禁（`npm run check`）覆盖构建与单测，但**浏览器内行为必须手动确认**。
 
-## 前置：加载扩展
+## 前置：生成可加载的扩展目录
+
+根目录是**源码**，直接加载会报错（如 `Failed to resolve module specifier
+"katex/dist/katex.min.css"`）——因为源码里的 HTML 引用的是未打包的裸模块。
+必须先打包，再加载产物目录：
+
+```bash
+npm run package:extension   # = vite build + 组装到 artifacts/chrome-extension
+```
 
 1. 打开 `chrome://extensions`，右上角开启「开发者模式」。
-2. 点「加载已解压的扩展程序」，选择仓库根目录 `D:\test\gemini-nexus`。
+2. 点「加载已解压的扩展程序」，选择 **`D:\test\gemini-nexus\artifacts\chrome-extension`**。
 3. 打开任意网页，点击扩展图标打开侧栏（side panel）。
-4. 若侧栏空白/按钮无响应，先查 DevTools Console 是否报 `base`/资源路径错误。
+4. 改代码后需重新 `npm run package:extension`，再在扩展卡片点「重新加载」。
 
 ## A. 多页面读取
 
