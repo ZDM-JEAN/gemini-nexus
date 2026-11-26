@@ -39,6 +39,39 @@ async function queryOpenTabs(context, request) {
 
 export function handleGetOpenTabs(context, request, sender, sendResponse) {
     (async () => {
+        // The multi-page picker wants the response in its own sidebar, not a tab-routed broadcast.
+        if (request?.source === 'multipage') {
+            try {
+                const query = { currentWindow: true };
+                if (Number.isInteger(request.sidePanelTabId) && request.sidePanelTabId > 0) {
+                    try {
+                        const owner = await chrome.tabs.get(request.sidePanelTabId);
+                        if (Number.isInteger(owner?.windowId) && owner.windowId >= 0) {
+                            delete query.currentWindow;
+                            query.windowId = owner.windowId;
+                        }
+                    } catch {
+                        // The tab may have just closed; use the current window.
+                    }
+                }
+                const tabs = await chrome.tabs.query(query);
+                sendResponse({
+                    action: 'OPEN_TABS_RESULT',
+                    source: 'multipage',
+                    tabs: tabs
+                        .filter((tab) => /^https?:\/\//i.test(tab.url || ''))
+                        .map((tab) => toControlTabSummary(tab)),
+                });
+            } catch (error) {
+                sendResponse({
+                    action: 'OPEN_TABS_RESULT',
+                    source: 'multipage',
+                    tabs: [],
+                    error: getErrorMessage(error),
+                });
+            }
+            return;
+        }
         let payload;
         try {
             payload = await queryOpenTabs(context, request);

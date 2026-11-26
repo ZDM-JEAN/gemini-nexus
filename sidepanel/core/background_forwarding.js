@@ -99,6 +99,14 @@ export function forwardToBackground(bridge, payload) {
                 postBackgroundRequestError(bridge, scopedPayload, response.error);
                 return;
             }
+            if (
+                scopedPayload.action === 'GET_OPEN_TABS' &&
+                scopedPayload.source === 'multipage' &&
+                response?.action === 'OPEN_TABS_RESULT'
+            ) {
+                bridge.postBackgroundMessage(response);
+                return;
+            }
             if (response && FORWARDED_RESPONSE_ACTIONS.has(scopedPayload.action)) {
                 bridge.postBackgroundMessage(response);
             }
