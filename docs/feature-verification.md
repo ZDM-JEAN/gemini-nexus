@@ -34,48 +34,42 @@ npm run package:extension   # = vite build + 组装到 artifacts/chrome-extensio
 | A5  | 点「确定」            | 对话框关闭，「多页」按钮呈激活态                                        |
 | A6  | 发送「总结这些页面」  | 模型回复内容覆盖所选页面，且请求体内含各页 `Webpage Context (<url>)` 块 |
 
-请求体核对：侧栏 DevTools → Console，`SEND_PROMPT → parent` 日志或后端日志中，
-`systemInstruction` 应含每页一条：
-
-````
-Webpage Context (https://<host>/):
-```text
-<页面正文>
-````
-
-````
+使用只含合成文本的页面做测试。两页正文应进入同一次请求的用户消息，作为带来源的
+“Selected webpage references”数据，而不是作为系统指令。普通 HTTP/HTTPS 页面标签不含查询串与片段。
+DeepSeek Web 应用与官方 DeepSeek API 是不同入口；这里验证的是官方 API 兼容请求。
+正式密钥和内网页面不得用于隔离测试。
 
 ## B. 单页模式回归
 
-| # | 步骤 | 期望结果 |
-|---|---|---|
-| B1 | 只选中一个网页，点底栏「页面」按钮 | 单页上下文开关激活，行为与旧版一致 |
-| B2 | 发送消息 | `systemInstruction` 含单条 `Webpage Context (reference only; ...)` |
+| #   | 步骤                               | 期望结果                                                           |
+| --- | ---------------------------------- | ------------------------------------------------------------------ |
+| B1  | 只选中一个网页，点底栏「页面」按钮 | 单页上下文开关激活，行为与旧版一致                                 |
+| B2  | 发送消息                           | `systemInstruction` 含单条 `Webpage Context (reference only; ...)` |
 
 ## C. 上下文超长告警
 
 代码阈值：`PAGE_CONTEXT_WARNING_THRESHOLD = 120000`（字符）。
 
-| # | 步骤 | 期望结果 |
-|---|---|---|
-| C1 | 勾选一个正文极长的页面（或同时勾选多个，累计 > 12 万字符） | 发消息时状态栏出现超长告警提示，约 5 秒后自动消失 |
-| C2 | 未超阈值时 | 无告警 |
+| #   | 步骤                                                       | 期望结果                                          |
+| --- | ---------------------------------------------------------- | ------------------------------------------------- |
+| C1  | 勾选一个正文极长的页面（或同时勾选多个，累计 > 12 万字符） | 发消息时状态栏出现超长告警提示，约 5 秒后自动消失 |
+| C2  | 未超阈值时                                                 | 无告警                                            |
 
 ## D. Web 提供器诊断日志
 
 触发一次网页失败（如登出 Gemini 网页版使会话过期），在侧栏/后台 DevTools Console 应看到：
 
-| 场景 | 期望日志前缀 |
-|---|---|
-| 发起请求 | `[Gemini Web] Requesting model: <model>` |
-| 响应体为空 | `[Gemini Web] Response body is empty` + `{status,statusText,contentType,responseUrl}` |
-| 无法解析响应 | `[Gemini Web] Unparseable response` + `{status,...,rawLength,firstChunkSample,bufferSample}` |
+| 场景         | 期望日志前缀                                                                      |
+| ------------ | --------------------------------------------------------------------------------- |
+| 发起请求     | `[Gemini Web] Requesting model: <model>`                                          |
+| 响应体为空   | `[Gemini Web] Response body is empty` + `{status,statusText,contentType}`         |
+| 无法解析响应 | `[Gemini Web] Unparseable response` + `{status,statusText,contentType,rawLength}` |
 
 ## E. 自动化门禁
 
 ```bash
 npm run check   # format:check + build + tsc --noEmit + knip + vitest
-````
+```
 
 期望：全部通过（当前 202 文件 / 1443 通过 / 1 跳过）。
 

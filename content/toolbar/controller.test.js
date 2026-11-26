@@ -9,7 +9,7 @@ function installControllerDependencies() {
         updateModelList: vi.fn(),
         updateWebThinkingToggle: vi.fn(),
         getProvider: vi.fn(() => 'web'),
-        getSelectedModel: vi.fn(() => 'cf41b0e0dd7d53e5'),
+        getSelectedModel: vi.fn(() => '8c46e95b1a07cecc'),
         getWebThinkingLevel: vi.fn(() => 'high'),
         setWebThinkingLevel: vi.fn(),
         showAskWindow: vi.fn(),
@@ -64,11 +64,11 @@ describe('GeminiToolbarController model persistence', () => {
                     ? String(level).toLowerCase()
                     : 'high',
             normalizeWebThinkingLevelForModel: (model, level) =>
-                model === 'e6fa609c3fa255c0' && level === 'minimal' ? 'low' : level || 'high',
+                model === 'low-thinking-web-model' && level === 'minimal' ? 'low' : level || 'high',
             getNextWebThinkingLevel: (model, level) =>
-                level === (model === 'e6fa609c3fa255c0' ? 'low' : 'minimal')
+                level === (model === 'low-thinking-web-model' ? 'low' : 'minimal')
                     ? 'high'
-                    : model === 'e6fa609c3fa255c0'
+                    : model === 'low-thinking-web-model'
                       ? 'low'
                       : 'minimal',
         };
@@ -254,7 +254,7 @@ describe('GeminiToolbarController model persistence', () => {
     });
 
     it('toggles the shared Gemini Web thinking level from the toolbar button', () => {
-        ui.getSelectedModel.mockReturnValue('cf41b0e0dd7d53e5');
+        ui.getSelectedModel.mockReturnValue('8c46e95b1a07cecc');
         ui.getWebThinkingLevel.mockReturnValue('high');
         const controller = new window.GeminiToolbarController();
 
@@ -266,19 +266,19 @@ describe('GeminiToolbarController model persistence', () => {
         });
     });
 
-    it('normalizes unsupported minimal thinking when switching to a Pro Web model', () => {
+    it('normalizes unsupported minimal thinking when switching to a model requiring low thinking', () => {
         ui.getProvider.mockReturnValue('web');
         ui.getWebThinkingLevel.mockReturnValue('minimal');
         const controller = new window.GeminiToolbarController();
 
-        controller.handleModelChange('e6fa609c3fa255c0');
+        controller.handleModelChange('low-thinking-web-model');
 
         expect(ui.setWebThinkingLevel).toHaveBeenCalledWith('low');
         expect(chrome.storage.local.set).toHaveBeenCalledWith({
             geminiWebThinkingLevel: 'low',
         });
         expect(chrome.storage.local.set).toHaveBeenCalledWith({
-            geminiToolbarModel: 'e6fa609c3fa255c0',
+            geminiToolbarModel: 'low-thinking-web-model',
         });
     });
 
