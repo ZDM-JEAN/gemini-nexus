@@ -5,6 +5,7 @@ import {
 import {
     attachmentToInlineData,
     normalizeUserAttachments,
+    WORKBOOK_PREVIEW_TYPE,
 } from '../../shared/attachments/index.js';
 import { debugLog } from '../../shared/logging/debug.js';
 import { assertResponseOk } from './openai_response_extractors.js';
@@ -90,6 +91,7 @@ function normalizeFunctionCall(part, partIndex) {
 
 function addAttachmentParts(parts, attachments) {
     normalizeUserAttachments(attachments).forEach((attachment) => {
+        if (attachment.type === WORKBOOK_PREVIEW_TYPE) return;
         const inlineData = attachmentToInlineData(attachment);
         if (inlineData) {
             parts.push({ inlineData });
@@ -254,9 +256,10 @@ export async function sendOfficialMessage(
     }
 
     const currentParts = cloneOfficialParts(config?.officialUserParts);
-    if (currentParts.length === 0 && prompt) currentParts.push({ text: prompt });
-
-    if (currentParts.length === 0 && files && files.length > 0) {
+    // Native tool continuation already carries its exact parts. A new user
+    // message may contain both a question and files; keep both in that case.
+    if (currentParts.length === 0) {
+        if (prompt) currentParts.push({ text: prompt });
         addAttachmentParts(currentParts, files);
     }
 

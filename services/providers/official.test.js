@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { extractOfficialResponseData, sendOfficialMessage } from './official.js';
+import { WORKBOOK_PREVIEW_TYPE } from '../../shared/attachments/index.js';
 
 function makeSseStream(text = 'ok') {
     const encoder = new TextEncoder();
@@ -78,6 +79,49 @@ describe('extractOfficialResponseData', () => {
             officialContent: null,
             functionCalls: [],
         });
+    });
+
+    it('ships a new question and its attached PDF together, without replaying older Excel excerpts as binary', async () => {
+        global.fetch = vi.fn().mockResolvedValue({ ok: true, body: makeSseStream('done') });
+        await sendOfficialMessage(
+            'Review the current report',
+            '',
+            [
+                {
+                    role: 'user',
+                    text: 'Prior question',
+                    attachments: [
+                        {
+                            type: WORKBOOK_PREVIEW_TYPE,
+                            base64: 'data:' + WORKBOOK_PREVIEW_TYPE + ';base64,AAAA',
+                        },
+                    ],
+                },
+            ],
+            { baseUrl: 'https://api.example.test/v1beta', apiKey: 'key', model: 'gemini-test' },
+            null,
+            [
+                {
+                    name: 'report.pdf',
+                    type: 'application/pdf',
+                    base64: 'data:application/pdf;base64,BBBB',
+                },
+            ],
+            false,
+            null,
+            vi.fn()
+        );
+        const [, init] = global.fetch.mock.calls[0];
+        expect(JSON.parse(init.body).contents).toEqual([
+            { role: 'user', parts: [{ text: 'Prior question' }] },
+            {
+                role: 'user',
+                parts: [
+                    { text: 'Review the current report' },
+                    { inlineData: { mimeType: 'application/pdf', data: 'BBBB' } },
+                ],
+            },
+        ]);
     });
 
     it('replays stored non-image user attachments as inline data', async () => {

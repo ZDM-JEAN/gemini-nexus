@@ -7,6 +7,7 @@ import {
 
 const MAX = 200000;
 let last = null;
+let lastWorkbook = null;
 
 function answer(res, status, type, body) {
     res.writeHead(status, {
@@ -34,6 +35,36 @@ const server = createServer(async (req, res) => {
     }
     if (process.env.NEXUS_MOCK_INSPECT === '1' && req.method === 'GET' && path === '/mock/last')
         return answer(res, 200, 'application/json', JSON.stringify(last));
+    if (process.env.NEXUS_MOCK_INSPECT === '1') {
+        if (req.method === 'GET' && path === '/mock/workbook-last')
+            return answer(res, 200, 'application/json', JSON.stringify(lastWorkbook));
+        if (req.method === 'POST' && path === '/workbook/v1/chat/completions') {
+            try {
+                if (req.headers.authorization !== 'Bearer disposable-nexus-fixture')
+                    return answer(res, 403, 'text/plain', '');
+                let raw = '';
+                for await (const chunk of req) {
+                    raw += chunk.toString('utf8');
+                    if (raw.length > MAX) return answer(res, 413, 'text/plain', '');
+                }
+                const { model, messages, stream } = JSON.parse(raw);
+                if (model !== 'deepseek-chat' || stream !== true || !Array.isArray(messages))
+                    return answer(res, 400, 'text/plain', '');
+                const current = messages.filter((message) => message.role === 'user').at(-1);
+                if (!String(current?.content).startsWith('Fixture-only Excel question '))
+                    return answer(res, 400, 'text/plain', '');
+                lastWorkbook = { messages, model };
+                return answer(
+                    res,
+                    200,
+                    'text/event-stream',
+                    'data: {"choices":[{"delta":{"content":"XLSX MOCK RECEIVED"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n'
+                );
+            } catch {
+                return answer(res, 400, 'text/plain', '');
+            }
+        }
+    }
     if (req.method !== 'POST' || path !== '/mock/v1/chat/completions')
         return answer(res, 404, 'text/plain', '');
     if (String(req.headers['content-type']).split(';')[0] !== 'application/json')

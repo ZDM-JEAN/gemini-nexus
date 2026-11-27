@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { access, mkdtemp } from 'node:fs/promises';
+import { access, mkdtemp, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createWorkbookFixture } from './workbook-fixture.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const extension = path.join(root, 'artifacts', 'chrome-extension');
@@ -156,6 +157,99 @@ try {
     });
     console.log(
         'Isolated Chrome: consent gate, 2 web pages + 2 mock docs, omission, second-turn deselection, and response UI verified.'
+    );
+
+    await run(
+        "chrome.storage.local.set({geminiProvider:'deepseek',geminiDeepseekApiKey:'disposable-nexus-fixture',geminiDeepseekBaseUrl:'http://127.0.0.1:18761/workbook/v1',geminiDeepseekModel:'deepseek-chat',geminiDeepseekSelectedModel:'deepseek-chat'})"
+    );
+    await cdp('Target.closeTarget', { targetId });
+    const { targetId: testTab } = await cdp('Target.createTarget', {
+        url: 'chrome-extension://' + id + '/sidepanel/index.html',
+    });
+    const frame = await until(async () =>
+        (await cdp('Target.getTargets')).targetInfos.find(
+            (target) => target.type === 'iframe' && target.url.includes('/sandbox/index.html')
+        )
+    );
+    const { sessionId: frameSession } = await cdp('Target.attachToTarget', {
+        targetId: frame.targetId,
+        flatten: true,
+    });
+    const inside = async (expression) => {
+        const result = await cdp(
+            'Runtime.evaluate',
+            { expression, returnByValue: true },
+            frameSession
+        );
+        if (result.exceptionDetails)
+            throw new Error(
+                result.exceptionDetails.exception?.description || 'sandbox evaluate failed'
+            );
+        return result.result.value;
+    };
+    await until(() => inside("document.querySelector('#workbook-attachment-picker') !== null"));
+    const fixture = path.join(profile, 'synthetic-two-tabs.xlsx');
+    await writeFile(fixture, new Uint8Array(createWorkbookFixture()));
+    const workbookReceipt = async () =>
+        (await fetch('http://127.0.0.1:18761/mock/workbook-last')).json();
+    const expectLatest = async (n) =>
+        until(async () => {
+            const current = await workbookReceipt();
+            if (!current) return null;
+            const message = current.messages.filter((message) => message.role === 'user').at(-1);
+            if (!String(message.content).startsWith('Fixture-only Excel question ' + n))
+                return null;
+            return { current, message };
+        });
+    for (const n of [1, 2]) {
+        const { root: doc } = await cdp('DOM.getDocument', {}, frameSession);
+        const { nodeId } = await cdp(
+            'DOM.querySelector',
+            { nodeId: doc.nodeId, selector: '#image-input' },
+            frameSession
+        );
+        await cdp('DOM.setFileInputFiles', { nodeId, files: [fixture] }, frameSession);
+        const picker = "document.getElementById('workbook-attachment-picker')";
+        await until(() => inside(picker + ".querySelectorAll('input').length === 2"));
+        const scope = await inside(picker + '.textContent');
+        assert.match(scope, /Roster \(A1:C2\).*Evidence \(A1\)/s);
+        if (n === 2) await inside(picker + ".querySelector('input').click()");
+        await inside(picker + ".querySelector('fieldset + button').click()");
+        const chip = await inside("document.querySelector('#image-preview').textContent");
+        assert.match(chip, /Evidence \(A1\)/);
+        if (n === 2) assert.doesNotMatch(chip, /Roster/);
+        await inside(
+            "(()=>{const p=document.getElementById('prompt');p.value='Fixture-only Excel question " +
+                n +
+                "';p.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('send').click();})()"
+        );
+        const { current, message } = await expectLatest(n);
+        assert.equal(current.model, 'deepseek-chat');
+        const sheets = JSON.parse(message.content.trim().split('\n').at(-1)).sheets;
+        assert.deepEqual(
+            sheets.map((sheet) => sheet.title),
+            n === 1 ? ['Roster', 'Evidence'] : ['Evidence']
+        );
+        if (n === 1)
+            assert.deepEqual(sheets[0].rows, [
+                ['ROSTER-CHECK-4872', null, '0'],
+                ['0007', null, null],
+            ]);
+        assert.deepEqual(sheets.at(-1).rows, [['EVIDENCE-CHECK-1593']]);
+        assert.doesNotMatch(JSON.stringify(current), /HIDDEN-CHECK-8347/);
+        if (n === 2) assert.doesNotMatch(JSON.stringify(current), /ROSTER-CHECK-4872/);
+        await until(() =>
+            inside(
+                "document.querySelectorAll('#chat-history .message').length >= " +
+                    n * 2 +
+                    " || document.querySelector('#chat-history').textContent.split('XLSX MOCK RECEIVED').length > " +
+                    n
+            )
+        );
+    }
+    await cdp('Target.closeTarget', { targetId: testTab });
+    console.log(
+        'Isolated Chrome: actual attachment picker + two-sheet local Excel extraction + DeepSeek-style localhost payload + sheet deselection verified.'
     );
 } finally {
     chrome?.kill();

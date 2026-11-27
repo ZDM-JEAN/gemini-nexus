@@ -18,6 +18,7 @@ const IMAGE_SIGNATURES = [
     { signature: 'UklGR', type: 'image/webp' },
 ];
 
+export const WORKBOOK_PREVIEW_TYPE = 'application/vnd.nexus.workbook-preview+json';
 export const MAX_ATTACHMENTS_COUNT = 10;
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 

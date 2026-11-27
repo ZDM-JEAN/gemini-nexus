@@ -1,3 +1,5 @@
+import { readWorkbookAttachment, selectedWorkbookFile } from './workbook_attachment.js';
+
 export class ImageManager {
     constructor(elements, callbacks = {}) {
         this.imageInput = elements.imageInput;
@@ -11,6 +13,10 @@ export class ImageManager {
 
         this.files = []; // Array of { base64, type, name }
 
+        this.workbookPanel = document.createElement('div');
+        this.workbookPanel.id = 'workbook-attachment-picker';
+        this.workbookPanel.hidden = true;
+        this.imagePreview.before(this.workbookPanel);
         this.initListeners();
     }
 
@@ -194,6 +200,14 @@ export class ImageManager {
 
     handleFile(file) {
         if (!file) return;
+        if (/\.xlsx$/i.test(file.name)) {
+            void this.openWorkbook(file);
+            return;
+        }
+        if (/\.(xls|xlsm|xlsb)$/i.test(file.name)) {
+            this.showWorkbookMessage('此版本只读取 .xlsx，请用 Excel 另存为 .xlsx 后再添加。');
+            return;
+        }
 
         const reader = new FileReader();
         reader.onload = (event) => {
@@ -202,13 +216,96 @@ export class ImageManager {
         reader.readAsDataURL(file);
     }
 
+    showWorkbookMessage(text) {
+        this.workbookPanel.hidden = false;
+        const status = document.createElement('p');
+        status.setAttribute('role', 'status');
+        status.textContent = text;
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.textContent = '取消';
+        close.addEventListener('click', () => this.closeWorkbook());
+        this.workbookPanel.replaceChildren(status, close);
+        return status;
+    }
+
+    closeWorkbook() {
+        this.workbookToken = null;
+        this.workbookPanel.hidden = true;
+        this.workbookPanel.replaceChildren();
+    }
+
+    hasPendingWorkbook() {
+        return !!this.workbookToken;
+    }
+
+    async openWorkbook(file) {
+        if (this.workbookToken) {
+            const status = this.workbookPanel.querySelector('[role="status"]');
+            if (status) status.textContent = '一次添加一个工作簿。请先添加或取消当前工作簿。';
+            return;
+        }
+        const token = {};
+        this.workbookToken = token;
+        this.showWorkbookMessage('正在本机读取 Excel…');
+        try {
+            const book = await readWorkbookAttachment(file);
+            if (this.workbookToken !== token) return;
+            const status = this.showWorkbookMessage(
+                `${book.name}：勾选要发送的工作表。隐藏表不发送（${book.hidden} 张）。选中表里的行和列（包括隐藏行列）会作为文字发给当前模型；请先确认可以分享。此轮不会启用浏览器控制或 MCP 工具。`
+            );
+            const selection = new Set();
+            const fields = document.createElement('fieldset');
+            const legend = document.createElement('legend');
+            legend.textContent = 'Excel 工作表';
+            fields.append(legend);
+            book.sheets.forEach(({ title, range, issue }, index) => {
+                const label = document.createElement('label');
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.disabled = !!issue;
+                box.checked = !issue;
+                if (box.checked) selection.add(index);
+                box.addEventListener('change', () => {
+                    if (box.checked) selection.add(index);
+                    else selection.delete(index);
+                });
+                label.append(box, ` ${title} (${range || '空表'})${issue ? '：' + issue : ''}`);
+                fields.append(label, document.createElement('br'));
+            });
+            status.after(fields);
+            const confirm = document.createElement('button');
+            confirm.type = 'button';
+            confirm.textContent = '添加所选工作表';
+            confirm.addEventListener('click', () => {
+                try {
+                    const prepared = selectedWorkbookFile(book, selection);
+                    const summary = book.sheets
+                        .filter((_, index) => selection.has(index))
+                        .map(({ title, range }) => `${title} (${range || '空表'})`);
+                    this.closeWorkbook();
+                    this.addFile(prepared.base64, prepared.type, prepared.name, summary);
+                } catch (error) {
+                    status.textContent = error.message;
+                }
+            });
+            fields.after(confirm);
+        } catch {
+            if (this.workbookToken !== token) return;
+            this.workbookToken = null;
+            this.showWorkbookMessage(
+                '无法读取此 Excel。请确认它未加密、格式为 .xlsx，且不超过 5 MiB。'
+            );
+        }
+    }
+
     // Used by background response handler or direct file input
     setFile(base64, type, name) {
         this.addFile(base64, type, name);
     }
 
-    addFile(base64, type, name) {
-        this.files.push({ base64, type, name });
+    addFile(base64, type, name, workbookSummary) {
+        this.files.push({ base64, type, name, ...(workbookSummary ? { workbookSummary } : {}) });
         this._render();
         this.inputFn.focus();
     }
@@ -219,6 +316,7 @@ export class ImageManager {
     }
 
     clearFile() {
+        this.closeWorkbook();
         this.files = [];
         this._render();
     }
@@ -287,7 +385,10 @@ export class ImageManager {
                 icon.append(path, fold);
 
                 const name = document.createElement('span');
-                name.textContent = file.name || 'attachment';
+                name.textContent = file.workbookSummary
+                    ? `${file.name}：${file.workbookSummary.join('、')}`
+                    : file.name || 'attachment';
+                if (file.workbookSummary) name.title = name.textContent;
 
                 card.append(icon, name);
                 previewItem.appendChild(card);

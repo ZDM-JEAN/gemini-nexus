@@ -2,10 +2,12 @@ import { appendMessage } from '../render/message.js';
 import { sendToBackground, saveSessionsToStorage } from '../../shared/messaging/index.js';
 import { t } from '../core/i18n.js';
 import {
+    assertAttachmentsWithinLimits,
     normalizeMessageImages,
     normalizeUserAttachments,
 } from '../../shared/attachments/index.js';
 import { getLiveArtifactsSystemInstruction } from '../core/live_artifacts.js';
+import { splitWorkbookAttachments } from '../core/workbook_attachment.js';
 
 // Idle (no stream / tool activity) budget before the UI treats a run as stuck.
 // Browser-control tool loops may legitimately run longer between model turns.
@@ -72,18 +74,21 @@ export class PromptController {
             ];
         }
 
+        const outgoing = splitWorkbookAttachments(text, files);
+        const hasWorkbook = outgoing.files.length !== files.length;
+        if (hasWorkbook) mcpServers = [];
         const enableMcpTools = conn.mcpEnabled === true && mcpServers.length > 0;
         const firstServer = mcpServers[0] || null;
 
         return {
             action: 'SEND_PROMPT',
-            text,
-            files,
+            text: outgoing.text,
+            files: outgoing.files,
             model: selectedModel,
             webThinkingLevel: conn.webThinkingLevel,
             includePageContext: this.app.pageContextActive,
             pageContexts: this.app.getPageContexts ? this.app.getPageContexts() : [],
-            enableBrowserControl: this.app.browserControlActive,
+            enableBrowserControl: hasWorkbook ? false : this.app.browserControlActive,
             hostIsTab: this.app.hostIsTab === true,
             enableMcpTools,
             mcpServers,
@@ -252,6 +257,17 @@ export class PromptController {
         });
     }
 
+    verifyAttachmentDraft(text, files) {
+        try {
+            assertAttachmentsWithinLimits(files);
+            splitWorkbookAttachments(text, files);
+            return true;
+        } catch (error) {
+            this.ui.updateStatus(error.message);
+            return false;
+        }
+    }
+
     async sendPromptText(text, files = []) {
         if (this.app.isGenerating) {
             console.info('[Gemini Nexus] send ignored: already generating', {
@@ -268,6 +284,7 @@ export class PromptController {
             return;
         }
 
+        if (!this.verifyAttachmentDraft(text, files)) return;
         if (!this.sessionManager.currentSessionId) {
             this.sessionManager.createSession();
         }
@@ -349,6 +366,10 @@ export class PromptController {
 
     async send() {
         if (this.app.isGenerating) return;
+        if (this.imageManager.hasPendingWorkbook?.()) {
+            this.ui.updateStatus('请先添加所选 Excel 工作表，或者取消选择。');
+            return;
+        }
 
         const text = this.ui.inputFn.value.trim();
         const files = this.imageManager.getFiles();
@@ -382,6 +403,7 @@ export class PromptController {
             return false;
         }
 
+        if (!this.verifyAttachmentDraft(nextText, files)) return false;
         const editResult = this.sessionManager.editUserMessageAndTruncate(
             currentId,
             messageIndex,

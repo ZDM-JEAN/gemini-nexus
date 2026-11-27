@@ -38,6 +38,7 @@
         "highlight.js": "^11.11.1",
         "katex": "^0.16.45",
         "marked": "^18.0.3",
-        "mermaid": "^10.9.6"
+        "mermaid": "^10.9.6",
+        "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
     }
 }

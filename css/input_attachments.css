@@ -96,3 +96,28 @@
     background: var(--danger);
     opacity: 1;
 }
+
+#workbook-attachment-picker:not([hidden]) {
+    max-block-size: 15rem;
+    overflow: auto;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+#workbook-attachment-picker p {
+    margin: 0 0 0.5rem;
+}
+
+#workbook-attachment-picker fieldset {
+    margin: 0 0 0.5rem;
+}
+
+#workbook-attachment-picker button {
+    margin: 0.15rem 0.5rem 0.15rem 0;
+    padding: 0.25rem 0.5rem;
+    color: inherit;
+    border: 1px solid currentColor;
+    border-radius: 0.4rem;
+    cursor: pointer;
+}
