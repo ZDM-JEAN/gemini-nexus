@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+    <meta charset="utf-8" /><title>Google Docs 授权检验（仅本机）</title>
+    <h1>Google Docs 授权检验（仅本机）</h1>
+    <p>
+        请选择两份非敏感测试文档。此页面只检验能否读取及文本大小，不展示或保存正文，不调用模型。密码只由
+        Google 官方页面接收。
+    </p>
+    <button id="pick" type="button" disabled>由 Google 登录并选文档</button>
+    <button id="read" type="button" disabled>只读验证选择</button>
+    <button id="clear" type="button">清空本页选择和本页令牌</button>
+    <p id="status" role="status"></p>
+    <script src="https://accounts.google.com/gsi/client" defer></script>
+    <script src="https://apis.google.com/js/api.js" defer></script>
+    <script type="module" src="/oauth/preview.mjs"></script>
+</html>

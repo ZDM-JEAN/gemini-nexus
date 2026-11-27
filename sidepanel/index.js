@@ -22,3 +22,7 @@ if (globalThis.chrome && chrome.runtime && chrome.storage && chrome.tabs) {
     const iframe = document.getElementById('sandbox-frame');
     if (iframe) iframe.addEventListener('load', () => frameManager.reveal(), { once: true });
 }
+
+// Explicitly synthetic preview, independent of normal provider and history.
+import { initDrivePreview } from './core/drive_preview.js';
+if (globalThis.chrome?.runtime?.id && chrome.tabs && chrome.scripting) initDrivePreview();

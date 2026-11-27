@@ -15,6 +15,7 @@
         "shared/media/**/*.js",
         "vendor/gemini-watermark-remover/**/*.js",
         "scripts/*.mjs",
+        "scripts/drive-oauth-preview/preview.mjs",
         "scripts/**/*.js",
         "scripts/*.test.js"
     ],

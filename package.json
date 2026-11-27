@@ -19,7 +19,10 @@
         "native-logger:install": "node scripts/install-native-logger.mjs",
         "native-logger:uninstall": "node scripts/install-native-logger.mjs --uninstall",
         "publish:chrome-webstore": "node scripts/chrome-webstore-publish.mjs",
-        "preview": "vite preview"
+        "preview": "vite preview",
+        "drive:preview": "node scripts/drive-preview-mock.mjs",
+        "drive:verify": "node scripts/drive-preview-check.mjs && node scripts/drive-preview-oauth-check.mjs && node scripts/drive-preview-browser-check.mjs",
+        "drive:oauth-check": "node scripts/drive-oauth-preview-server.mjs"
     },
     "devDependencies": {
         "@types/node": "^22.14.0",

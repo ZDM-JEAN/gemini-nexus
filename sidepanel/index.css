@@ -108,3 +108,43 @@ html[data-theme='dark'] .sk-input {
     background: #1e1f20;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
 }
+
+#drive-preview-open {
+    position: fixed;
+    z-index: 2147483000;
+    right: 10px;
+    bottom: 76px;
+    padding: 6px 10px;
+    border: 1px solid #999;
+    border-radius: 6px;
+    color: #202124;
+    background: #f4efff;
+    cursor: pointer;
+}
+#drive-preview-dialog {
+    color: #202124;
+    background: #fff;
+    border: 1px solid #958ba4;
+    border-radius: 10px;
+    max-width: min(420px, 90vw);
+    max-height: 85vh;
+    overflow: auto;
+    padding: 16px;
+}
+#drive-preview-dialog::backdrop {
+    background: #15203880;
+}
+#drive-preview-dialog button {
+    margin: 4px;
+}
+#drive-preview-dialog label {
+    display: block;
+    margin: 5px 0;
+}
+#drive-preview-dialog textarea {
+    display: block;
+    width: 95%;
+}
+#drive-preview-dialog pre {
+    white-space: pre-wrap;
+}
