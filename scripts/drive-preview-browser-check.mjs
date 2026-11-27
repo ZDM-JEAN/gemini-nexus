@@ -14,10 +14,22 @@ const chromium =
 const profile = await mkdtemp(path.join(os.tmpdir(), 'nexus-drive-chrome-'));
 let mock;
 let chrome;
+const live=process.argv.includes('--live-deepseek');
+const {NEXUS_DEEPSEEK_ONESHOT_KEY:_inheritedKey,...safeEnv}=process.env;
+let apiKey='';
+if(live){
+    process.stdin.setEncoding('utf8');
+    for await(const chunk of process.stdin){
+        apiKey+=chunk;
+        if(apiKey.length>300) throw new Error('Invalid one-time key input');
+    }
+    apiKey=apiKey.trim();
+    if(!/^[A-Za-z0-9_-]{12,256}$/.test(apiKey)) throw new Error('One-time DeepSeek API key is missing or invalid');
+}
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const until = async (callback) => {
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < (live ? 220 : 100); i++) {
         try {
             const v = await callback();
             if (v) return v;
@@ -28,7 +40,7 @@ const until = async (callback) => {
 };
 try {
     mock = spawn(process.execPath, [path.join(root, 'scripts', 'drive-preview-mock.mjs')], {
-        env: { ...process.env, NEXUS_MOCK_INSPECT: '1' },
+        env: { ...safeEnv, NEXUS_MOCK_INSPECT: '1', ...(live ? {NEXUS_DEEPSEEK_ONESHOT_KEY:apiKey} : {}) },
         windowsHide: true,
         stdio: 'pipe',
     });
@@ -62,7 +74,7 @@ try {
             '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
             'about:blank',
         ],
-        { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
+        { env:safeEnv, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
     );
     chrome.on('error', (e) => console.error(e.message));
     chrome.stderr.resume();
@@ -138,8 +150,28 @@ try {
     const first = await until(async () => {
         const value = await output();
         if (value.includes('收到 4 个来源')) return value;
+        if (live) {
+            const probe=await fetch('http://127.0.0.1:18761/mock/live-status');
+            const {status}=await probe.json();
+            if (/^HTTP |timeout|invalid|network/.test(status)) return 'LIVE_DEEPSEEK_ERROR '+status;
+        }
     });
-    assert.match(first, /TEST-DOC-A.*TEST-DOC-B/);
+    assert.doesNotMatch(first,/LIVE_DEEPSEEK_ERROR/);
+    if(live){
+        assert.equal(first.startsWith('DeepSeek API 收到 4 个来源：'),true);
+        assert.deepEqual(first.split('\n').slice(1).map(line=>line.trim()).filter(Boolean),[
+            '/pages/a=MOCK_PAGE_A_47',
+            '/pages/b=MOCK_PAGE_B_38',
+            'TEST-DOC-A=MOCK_DRIVE_A_9X',
+            'TEST-DOC-B=MOCK_DRIVE_B_6K',
+        ]);
+        console.log('REAL DeepSeek response displayed in isolated Chrome: four exact source-to-marker matches.');
+    }
+    assert.match(first, /\/pages\/a=MOCK_PAGE_A_47/);
+    assert.match(first, /\/pages\/b=MOCK_PAGE_B_38/);
+    assert.match(first, /TEST-DOC-A=MOCK_DRIVE_A_9X/);
+    assert.match(first, /TEST-DOC-B=MOCK_DRIVE_B_6K/);
+    assert.doesNotMatch(first, /MOCK_PAGE_C_75/);
     assert.deepEqual(await receipt(), {
         ids: ['/pages/a', '/pages/b', 'TEST-DOC-A', 'TEST-DOC-B'],
         count: 4,
@@ -150,6 +182,10 @@ try {
     await click('drive-preview-consent');
     await click('drive-preview-send');
     await until(async () => (await output()).includes('收到 2 个来源'));
+    const second = await output();
+    assert.match(second, /\/pages\/a=MOCK_PAGE_A_47/);
+    assert.match(second, /TEST-DOC-A=MOCK_DRIVE_A_9X/);
+    assert.doesNotMatch(second, /MOCK_PAGE_B_38|MOCK_PAGE_C_75|MOCK_DRIVE_B_6K/);
     assert.deepEqual(await receipt(), {
         ids: ['/pages/a', 'TEST-DOC-A'],
         count: 2,

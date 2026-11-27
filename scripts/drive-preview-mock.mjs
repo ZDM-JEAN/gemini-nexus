@@ -8,6 +8,40 @@ import {
 const MAX = 200000;
 let last = null;
 let lastWorkbook = null;
+let liveStatus='waiting';
+let liveSent=false;
+const liveKey=process.env.NEXUS_DEEPSEEK_ONESHOT_KEY || '';
+delete process.env.NEXUS_DEEPSEEK_ONESHOT_KEY;
+const liveIds=['/pages/a','/pages/b','TEST-DOC-A','TEST-DOC-B'];
+async function askLive(sources) {
+    liveSent=true;
+    liveStatus='requesting';
+    const messages=[
+        {role:'system',content:'Read only the supplied synthetic sources. Return exactly four plain lines, each source id, then =, then its leading MOCK_ marker. No labels, markdown, other text, or extra sources.'},
+        {role:'user',content:JSON.stringify(sources.map(({id,text})=>({id,text})))},
+    ];
+    try {
+        const result=await fetch('https://api.deepseek.com/chat/completions',{
+            method:'POST',
+            redirect:'error',
+            headers:{'content-type':'application/json',authorization:'Bearer '+liveKey},
+            body:JSON.stringify({model:'deepseek-flash',messages,stream:false,thinking:{type:'disabled'},max_tokens:200}),
+            signal:AbortSignal.timeout(22000),
+        });
+        if(!result.ok){liveStatus='HTTP '+result.status;return null;}
+        const data=await result.json();
+        const content=data?.choices?.[0]?.message?.content;
+        if(typeof content!=='string' || !content.trim() || content.length>2500){
+            liveStatus='invalid response';
+            return null;
+        }
+        liveStatus='response received';
+        return content.trim();
+    } catch(e) {
+        liveStatus=e?.name==='TimeoutError'?'request timeout':'network or invalid response';
+        return null;
+    }
+}
 
 function answer(res, status, type, body) {
     res.writeHead(status, {
@@ -33,6 +67,8 @@ const server = createServer(async (req, res) => {
             ? answer(res, 200, 'text/plain; charset=utf-8', docs.get(id))
             : answer(res, 404, 'text/plain', '');
     }
+    if (liveKey && req.method === 'GET' && path === '/mock/live-status')
+        return answer(res, 200, 'application/json', JSON.stringify({ status: liveStatus }));
     if (process.env.NEXUS_MOCK_INSPECT === '1' && req.method === 'GET' && path === '/mock/last')
         return answer(res, 200, 'application/json', JSON.stringify(last));
     if (process.env.NEXUS_MOCK_INSPECT === '1') {
@@ -102,6 +138,13 @@ const server = createServer(async (req, res) => {
             count: sources.length,
             messageCount: payload.messages.length,
         };
+        if (liveKey && !liveSent && JSON.stringify(last.ids) === JSON.stringify(liveIds)) {
+            const content=await askLive(sources);
+            if(content===null) return answer(res, 502, 'text/plain', '');
+            return answer(res, 200, 'application/json', JSON.stringify({
+                choices:[{message:{role:'assistant',content:'DeepSeek API 收到 4 个来源：\n'+content}}]
+            }));
+        }
         return answer(
             res,
             200,
@@ -111,7 +154,7 @@ const server = createServer(async (req, res) => {
                     {
                         message: {
                             role: 'assistant',
-                            content: `本机模拟收到 ${last.count} 个来源：${last.ids.join('、')}。未连接真实 AI。`,
+                            content: `本机模拟收到 ${last.count} 个来源：${sources.map(({ id, text }) => id + '=' + text.match(/^MOCK_[A-Z0-9_]+/)[0]).join('、')}。未连接真实 AI。`,
                         },
                     },
                 ],
