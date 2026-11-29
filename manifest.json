@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
-    "name": "Gemini Nexus Drive Preview",
-    "version": "5.7.0",
+    "name": "Gemini Nexus",
+    "version": "5.7.1",
     "permissions": [
         "sidePanel",
         "storage",

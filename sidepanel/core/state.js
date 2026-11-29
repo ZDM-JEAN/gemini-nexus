@@ -1,3 +1,4 @@
+import { SESSION_BINDING_PREFIX } from './bridge_storage.js';
 import { CONNECTION_STORAGE_KEYS } from '../../shared/settings/connection.js';
 import { getRuntimeLastErrorMessage } from '../../shared/logging/runtime_error.js';
 import { CUSTOM_SELECTION_TOOLS_STORAGE_KEY } from '../../shared/settings/selection_tools.js';
@@ -101,6 +102,8 @@ export class StateManager {
         this.currentTabId = this.ownerTabId ?? (this.isStandalonePage ? null : undefined);
         this.uiIsReady = false;
         this.hasInitialized = false;
+        this.historyEntry = null;
+        this.historyLookup = null;
     }
 
     init() {
@@ -138,7 +141,7 @@ export class StateManager {
             }
         );
 
-        chrome.storage.session.get(['geminiSidePanelSessionBindings'], (result) => {
+        chrome.storage.session.get(null, (result) => {
             const errorMessage = getRuntimeLastErrorMessage();
             if (errorMessage) {
                 console.warn('Failed to load side panel session state:', errorMessage);
@@ -175,11 +178,18 @@ export class StateManager {
         }
 
         chrome.storage.onChanged.addListener((changes, areaName) => {
-            if (areaName === 'session' && changes.geminiSidePanelSessionBindings) {
-                this.sessionStorageData = {
-                    geminiSidePanelSessionBindings:
-                        changes.geminiSidePanelSessionBindings.newValue || {},
-                };
+            if (areaName === 'session') {
+                const updates = Object.entries(changes).filter(
+                    ([key]) =>
+                        key === 'geminiSidePanelSessionBindings' ||
+                        key.startsWith(SESSION_BINDING_PREFIX)
+                );
+                if (!updates.length) return;
+                for (const [key, change] of updates) {
+                    this.sessionStorageData ??= {};
+                    if ('newValue' in change) this.sessionStorageData[key] = change.newValue;
+                    else delete this.sessionStorageData[key];
+                }
                 this.postCurrentTabContext();
                 return;
             }
@@ -200,6 +210,14 @@ export class StateManager {
             if (this.currentTabId !== tabId) return;
             if (!changeInfo?.url && !tab?.url && !changeInfo?.title && !tab?.title) return;
 
+            if (
+                changeInfo?.url ||
+                changeInfo?.status === 'loading' ||
+                (changeInfo?.status === 'complete' && !this.historyEntry?.key)
+            ) {
+                this.historyEntry = null;
+                this.historyLookup = null;
+            }
             this.postTabContextMessage(tab);
         });
 
@@ -418,7 +436,61 @@ export class StateManager {
     }
 
     getSessionBindings() {
-        return this.sessionStorageData?.geminiSidePanelSessionBindings || {};
+        const bindings = { ...this.sessionStorageData?.geminiSidePanelSessionBindings };
+        for (const [key, value] of Object.entries(this.sessionStorageData || {})) {
+            if (key.startsWith(SESSION_BINDING_PREFIX))
+                bindings[key.slice(SESSION_BINDING_PREFIX.length)] = value;
+        }
+        return bindings;
+    }
+
+    async loadHistoryEntry(tab, lookup) {
+        let key = null;
+        let saved = null;
+        try {
+            const readEntry = async (tabId) => {
+                const [frame] = await chrome.scripting.executeScript({
+                    target: { tabId },
+                    args: [tab.url],
+                    func: (url) =>
+                        location.href === url ? window.navigation?.currentEntry?.key : null,
+                });
+                return frame?.result;
+            };
+            const entryId = await readEntry(tab.id);
+            if (/^[a-f0-9-]{36}$/i.test(entryId || '')) {
+                const record = 'geminiRestoredEntry:' + entryId;
+                const ambiguous = record + ':duplicated';
+                const values = await chrome.storage.local.get([record, ambiguous]);
+                if (!values[ambiguous]) {
+                    // Chrome's Duplicate tab copies the navigation entry key too.
+                    const tabs = await chrome.tabs.query({ url: new URL(tab.url).origin + '/*' });
+                    const peers = tabs.filter((peer) => peer.id !== tab.id && peer.url === tab.url);
+                    const entries = await Promise.all(
+                        peers.map((peer) => (peer.discarded ? null : readEntry(peer.id)))
+                    );
+                    if (entries.includes(entryId)) {
+                        await chrome.storage.local.set({ [ambiguous]: true });
+                    } else if (entries.every(Boolean)) {
+                        key = record;
+                        saved = values[record] || null;
+                    }
+                }
+            }
+        } catch {
+            // Chrome can restrict injection or discard the tab while it is loading.
+        }
+        if (this.historyLookup !== lookup || this.currentTabId !== tab.id) return;
+        this.historyEntry = { tabId: tab.id, url: tab.url, key, saved };
+        this.postTabContextMessage(tab);
+    }
+
+    rememberHistoryEntry(tabId, sessionId) {
+        const entry = this.historyEntry;
+        if (!entry?.key || entry.tabId !== tabId || entry.saved === sessionId) return;
+        entry.saved = sessionId;
+        if (sessionId) safeSetStorage(chrome.storage.local, { [entry.key]: sessionId });
+        else safeRemoveStorage(chrome.storage.local, entry.key);
     }
 
     postTabContextMessage(tab = null) {
@@ -426,13 +498,40 @@ export class StateManager {
         if (!this.frame.getWindow()) return;
 
         const sessionBindings = this.getSessionBindings();
-        const boundSessionId = this.currentTabId
-            ? sessionBindings[this.currentTabId] || null
-            : null;
+        let boundSessionId = this.currentTabId ? sessionBindings[this.currentTabId] || null : null;
         const tabMatchesCurrent = tab && tab.id === this.currentTabId;
         // A tab that navigated to an extension host page is no longer webpage
         // context; suppress its url/title so the sandbox keeps has-page-context off.
         const contextTab = tabMatchesCurrent && !isExtensionHostPageTab(tab) ? tab : null;
+
+        if (this.currentTabId && chrome.scripting?.executeScript) {
+            if (!tabMatchesCurrent) return; // Wait for the browser to identify this page.
+            if (contextTab && !tab.incognito && /^https?:\/\//.test(tab.url)) {
+                const entry = this.historyEntry;
+                if (entry?.tabId !== tab.id || entry.url !== tab.url) {
+                    if (
+                        this.historyLookup?.tabId !== tab.id ||
+                        this.historyLookup.url !== tab.url
+                    ) {
+                        this.historyEntry = null;
+                        this.historyLookup = { tabId: tab.id, url: tab.url };
+                        void this.loadHistoryEntry(tab, this.historyLookup);
+                    }
+                    return;
+                }
+                if (Object.hasOwn(sessionBindings, tab.id)) {
+                    this.rememberHistoryEntry(tab.id, boundSessionId);
+                } else if (
+                    entry.saved &&
+                    this.localStorageData?.geminiSessions?.some((s) => s.id === entry.saved)
+                ) {
+                    boundSessionId = entry.saved;
+                }
+            } else {
+                this.historyEntry = null;
+                this.historyLookup = null;
+            }
+        }
 
         this.frame.postMessage({
             action: 'RESTORE_SIDE_PANEL_TAB_CONTEXT',
@@ -446,6 +545,10 @@ export class StateManager {
     }
 
     postCurrentTabContext() {
+        if (this.historyLookup?.tabId !== this.currentTabId) {
+            this.historyLookup = null;
+            this.historyEntry = null;
+        }
         this.postTabContextMessage();
         this.postCurrentTabDetails();
     }
@@ -473,9 +576,8 @@ export class StateManager {
         const sessionBindings = this.getSessionBindings();
         if (!Object.prototype.hasOwnProperty.call(sessionBindings, tabId)) return;
 
-        const nextBindings = { ...sessionBindings };
-        delete nextBindings[tabId];
-        this.sessionStorageData = { geminiSidePanelSessionBindings: nextBindings };
-        safeSetStorage(chrome.storage.session, { geminiSidePanelSessionBindings: nextBindings });
+        const key = SESSION_BINDING_PREFIX + tabId;
+        this.sessionStorageData[key] = null;
+        safeSetStorage(chrome.storage.session, { [key]: null });
     }
 }

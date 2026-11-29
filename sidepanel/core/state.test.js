@@ -697,7 +697,7 @@ describe('StateManager tab ownership', () => {
             await Promise.resolve();
 
             expect(chrome.storage.session.set).toHaveBeenCalledWith({
-                geminiSidePanelSessionBindings: {},
+                'geminiSidePanelSessionBinding:44': null,
             });
             expect(warnSpy).toHaveBeenCalledWith(
                 'Failed to save side panel state:',

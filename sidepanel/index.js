@@ -24,5 +24,13 @@ if (globalThis.chrome && chrome.runtime && chrome.storage && chrome.tabs) {
 }
 
 // Explicitly synthetic preview, independent of normal provider and history.
-import { initDrivePreview } from './core/drive_preview.js';
-if (globalThis.chrome?.runtime?.id && chrome.tabs && chrome.scripting) initDrivePreview();
+if (
+    import.meta.env.MODE === 'drive-preview' &&
+    globalThis.chrome?.runtime?.id &&
+    chrome.tabs &&
+    chrome.scripting
+) {
+    void Promise.all([import('./core/drive_preview.js'), import('./drive_preview.css')]).then(
+        ([{ initDrivePreview }]) => initDrivePreview()
+    );
+}

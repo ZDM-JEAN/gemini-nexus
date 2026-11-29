@@ -53,7 +53,11 @@ assert.throws(() =>
 assert.throws(() =>
     makeMockPayload({ ...sample, documents: [{ ...docA, text: 'x'.repeat(16001) }] })
 );
-assert.throws(() => makeMockPayload({ ...sample, documents: [] }));
+assert.equal(
+    JSON.parse(makeMockPayload({ ...sample, documents: [] }).messages[0].content).sources.length,
+    2
+);
+assert.throws(() => makeMockPayload({ ...sample, pages: [], documents: [] }));
 await assert.rejects(sendMockTurn(sample, async () => ({ ok: false })));
 assert.equal(calls, 2);
 assert.throws(() =>

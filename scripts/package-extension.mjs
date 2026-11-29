@@ -8,7 +8,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const artifactsDir = path.join(rootDir, 'artifacts');
-const packageDir = path.join(artifactsDir, 'chrome-extension');
+const drivePreview = process.argv.includes('--drive-preview');
+const packageDir = path.join(
+    artifactsDir,
+    drivePreview ? 'drive-preview-extension' : 'chrome-extension'
+);
 
 const localDependencyAssets = [
     {
@@ -275,6 +279,7 @@ async function copyLocalDependencyAssets() {
 
 async function writePackagedManifest() {
     const manifest = JSON.parse(await readFile(path.join(rootDir, 'manifest.json'), 'utf8'));
+    if (drivePreview) manifest.name = 'Gemini Nexus Drive Preview';
     await writeFile(
         path.join(packageDir, 'manifest.json'),
         JSON.stringify(createPackagedManifest(manifest), null, 2) + '\n',
@@ -341,7 +346,9 @@ async function main() {
         await ensureExists(asset.source);
     }
 
-    await rm(packageDir, { recursive: true, force: true });
+    if ((await stat(packageDir).catch(() => null))?.isDirectory()) {
+        await rm(packageDir, { recursive: true, force: true });
+    }
     await mkdir(packageDir, { recursive: true });
 
     await Promise.all([

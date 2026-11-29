@@ -31,6 +31,15 @@
 
 </div>
 
+### Local daily release 5.7.1
+
+The **Gemini Nexus 5.7.1** desktop shortcut opens the dedicated Chrome profile. The original profile retains 4.2.3 as a fallback. Each profile has its own sign-ins, provider settings and chat history.
+
+- Selected webpages are read concurrently, once per turn. The size warning uses those same reads. Deselecting a page omits its source on the next turn. Earlier replies in the conversation may still quote it.
+- Restored regular tabs can reopen their conversation after a Chrome restart. Incognito and pages that restrict extension scripts are excluded from cross-restart recovery.
+- Local XLSX attachments support worksheet selection. Two-sheet input, hidden-sheet exclusion and second-turn deselection have been verified.
+- The packaged extension was tested with a local mock endpoint. Real Drive document chat, real-model time to first text and end-to-end cloud-provider performance on networks in China remain unverified. The daily package excludes the Drive demo.
+
 ### Project Overview
 
 **Gemini Nexus** gives your browser a native AI layer by combining Gemini Web, the Google Gemini API, OpenAI-compatible APIs, and dedicated third-party API providers in one Chrome extension. It is more than a side panel: the extension includes an injected floating toolbar, image and screenshot input, Chrome DevTools Protocol based browser-control tools, and optional external MCP tools for browser-native AI workflows.

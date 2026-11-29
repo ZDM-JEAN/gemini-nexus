@@ -31,8 +31,8 @@ function validBody(value) {
 export function makeMockPayload({ pages, documents, question, consent }) {
     if (consent !== true) throw new Error('请先确认仅发送到本机模拟接口。');
     if (!validBody(question) || question.length > 2000) throw new Error('请填写 1–2000 字的问题。');
-    if (!pages.length || !documents.length || pages.length > 3 || documents.length > 2)
-        throw new Error('请选择 1–3 个演示网页和 1–2 份模拟文档。');
+    if (!pages.length || pages.length > 3 || documents.length > 2)
+        throw new Error('请选择 1–3 个演示网页和 0–2 份模拟文档。');
     const sources = [
         ...pages.map((p) => ({ ...p, kind: '网页' })),
         ...documents.map((p) => ({ ...p, kind: '模拟云端文档' })),

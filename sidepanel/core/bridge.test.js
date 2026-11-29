@@ -124,7 +124,7 @@ describe('MessageBridge model persistence', () => {
         });
     });
 
-    it('merges side panel session bindings with existing session storage', () => {
+    it('updates only the binding for the target tab', () => {
         const frame = createFrame();
         const state = createState();
         const bridge = new MessageBridge(frame, state);
@@ -148,42 +148,8 @@ describe('MessageBridge model persistence', () => {
         });
 
         expect(chrome.storage.session.set).toHaveBeenCalledWith({
-            geminiSidePanelSessionBindings: {
-                7: 'existing-session',
-                42: 'session-42',
-            },
+            'geminiSidePanelSessionBinding:42': 'session-42',
         });
-    });
-
-    it('does not overwrite side panel session bindings when session storage read fails', () => {
-        const frame = createFrame();
-        const state = createState();
-        const bridge = new MessageBridge(frame, state);
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        chrome.storage.session.get.mockImplementation((keys, callback) => {
-            chrome.runtime.lastError = { message: 'Session storage read failed' };
-            callback({});
-            chrome.runtime.lastError = null;
-        });
-
-        bridge.handleWindowMessage({
-            source: frame.getWindow(),
-            data: {
-                action: 'SAVE_SIDE_PANEL_SESSION_BINDING',
-                payload: {
-                    tabId: 42,
-                    sessionId: 'session-42',
-                },
-            },
-        });
-
-        expect(chrome.storage.session.set).not.toHaveBeenCalled();
-        expect(warn).toHaveBeenCalledWith(
-            'Unable to save side panel session binding after storage read failed:',
-            expect.any(Error)
-        );
-
-        warn.mockRestore();
     });
 
     it('logs side panel session binding write failures', async () => {

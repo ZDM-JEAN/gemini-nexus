@@ -1,7 +1,7 @@
 {
     "name": "gemini-nexus",
     "private": true,
-    "version": "5.7.0",
+    "version": "5.7.1",
     "type": "module",
     "scripts": {
         "dev": "vite",
@@ -20,8 +20,13 @@
         "native-logger:uninstall": "node scripts/install-native-logger.mjs --uninstall",
         "publish:chrome-webstore": "node scripts/chrome-webstore-publish.mjs",
         "preview": "vite preview",
+        "test:long-pages": "node scripts/long-page-browser-check.mjs",
+        "drive:benchmark": "node scripts/build-picker-component.mjs && node scripts/drive-preview-browser-check.mjs --picker-only --benchmark",
+        "test:tab-restart": "node scripts/tab-restart-browser-check.mjs",
+        "drive:regression": "node scripts/tab-binding-check.mjs && node scripts/drive-preview-check.mjs && node scripts/drive-preview-oauth-check.mjs && node scripts/build-picker-component.mjs && node scripts/drive-preview-browser-check.mjs --picker-only",
+        "package:drive-preview": "vite build --mode drive-preview && node scripts/package-extension.mjs --drive-preview",
         "drive:preview": "node scripts/drive-preview-mock.mjs",
-        "drive:verify": "node scripts/drive-preview-check.mjs && node scripts/drive-preview-oauth-check.mjs && node scripts/drive-preview-browser-check.mjs",
+        "drive:verify": "npm run drive:regression && node scripts/drive-preview-browser-check.mjs --release && npm run test:tab-restart",
         "drive:oauth-check": "node scripts/drive-oauth-preview-server.mjs"
     },
     "devDependencies": {

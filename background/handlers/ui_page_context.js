@@ -30,6 +30,17 @@ export function handleCheckPageContext(context, request, sender, sendResponse) {
 
 const PAGE_CONTEXT_WARNING_THRESHOLD = 120000;
 
+export function createPageContextWarning(details) {
+    const totalLength = details.reduce((sum, item) => sum + (item.length || 0), 0);
+    return {
+        action: 'PAGE_CONTEXT_WARNING',
+        totalLength,
+        warningThreshold: PAGE_CONTEXT_WARNING_THRESHOLD,
+        details,
+        overLimit: totalLength > PAGE_CONTEXT_WARNING_THRESHOLD,
+    };
+}
+
 export function handleCheckPageContextWarning(context, request, sender, sendResponse) {
     respondWithUiTask(sendResponse, async () => {
         const pageContexts = Array.isArray(request.pageContexts) ? request.pageContexts : [];
@@ -51,14 +62,7 @@ export function handleCheckPageContextWarning(context, request, sender, sendResp
             details.push({ id: null, title: 'Current Page', length: content ? content.length : 0 });
         }
 
-        const totalLength = details.reduce((sum, item) => sum + (item.length || 0), 0);
-        return {
-            action: 'PAGE_CONTEXT_WARNING',
-            totalLength,
-            warningThreshold: PAGE_CONTEXT_WARNING_THRESHOLD,
-            details,
-            overLimit: totalLength > PAGE_CONTEXT_WARNING_THRESHOLD,
-        };
+        return createPageContextWarning(details);
     });
 }
 

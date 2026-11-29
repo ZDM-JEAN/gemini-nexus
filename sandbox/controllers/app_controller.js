@@ -539,6 +539,8 @@ export class AppController {
             }
 
             if (payload.action === 'PAGE_CONTEXT_WARNING') {
+                if (payload.sessionId && payload.sessionId !== this.sessionManager.currentSessionId)
+                    return;
                 if (payload.overLimit === true) {
                     const total = new Intl.NumberFormat().format(payload.totalLength || 0);
                     const threshold = new Intl.NumberFormat().format(payload.warningThreshold || 0);

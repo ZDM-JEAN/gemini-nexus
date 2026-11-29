@@ -4,6 +4,7 @@ import {
     invalidateSessionContextSummary,
     replaceSessionSnapshot,
 } from '../../managers/history_manager.js';
+import { createPageContextWarning } from '../ui_page_context.js';
 import { PromptBuilder } from './prompt/builder.js';
 import { ToolExecutor } from './prompt/tool_executor.js';
 import {
@@ -203,6 +204,16 @@ export class PromptHandler {
 
                 // Build the user prompt and separate system instruction.
                 const buildResult = await this.builder.build(request);
+                if (buildResult.pageContextDetails && !this.isRunCancelled(run)) {
+                    const warning = createPageContextWarning(buildResult.pageContextDetails);
+                    if (warning.overLimit) {
+                        void sendRuntimeMessage({
+                            ...warning,
+                            tabId: request.sidePanelTabId || null,
+                            sessionId: request.sessionId || null,
+                        });
+                    }
+                }
                 const systemInstruction = buildResult.systemInstruction;
                 let currentPromptText = buildResult.userPrompt;
                 let currentHistoryText = request.text;

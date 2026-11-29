@@ -54,6 +54,26 @@ function answer(res, status, type, body) {
 const server = createServer(async (req, res) => {
     if (req.headers.host !== '127.0.0.1:18761') return answer(res, 400, 'text/plain', '');
     const path = new URL(req.url, 'http://127.0.0.1:18761').pathname;
+    if (req.method === 'GET' && path === '/mock/picker/')
+        return answer(res, 200, 'text/html; charset=utf-8', [
+            '<!doctype html><meta charset="utf-8"><title>模拟 Google Picker | 无需登录</title>',
+            '<h1>模拟选件：不会登录 Google</h1><form>',
+            '<label><input type="checkbox" value="A"> 模拟 Google Docs A</label><br>',
+            '<label><input type="checkbox" value="B"> 模拟 Google Docs B</label><br>',
+            '<button>确定模拟选择</button><p role="status"></p></form>',
+            '<script type="module" src="/mock/picker.js"></script>',
+        ].join(''));
+    if (req.method === 'GET' && path === '/mock/picker.js')
+        return answer(res, 200, 'text/javascript; charset=utf-8', [
+            "const form = document.querySelector('form');",
+            "form.addEventListener('submit', (event) => {",
+            'event.preventDefault();',
+            "const code = Array.from(form.querySelectorAll('input:checked'), e => e.value).join('');",
+            "if (!/^(?:A|B|AB)$/.test(code)) return;",
+            "form.dataset.nexusPickerReady = code;",
+            "form.querySelector('[role=status]').textContent = '已确定。请回到 Gemini Nexus 导入。';",
+            '});',
+        ].join('\n'));
     if (req.method === 'GET' && pages.has(path))
         return answer(
             res,
@@ -123,7 +143,6 @@ const server = createServer(async (req, res) => {
             payload.messages.length !== 1 ||
             payload.messages[0].role !== 'user' ||
             !Array.isArray(sources) ||
-            !sources.some(({ id }) => docs.has(id)) ||
             !sources.some(({ id }) => pages.has(id)) ||
             new Set(sources.map(({ id }) => id)).size !== sources.length ||
             sources.some(

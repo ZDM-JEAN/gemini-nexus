@@ -158,6 +158,7 @@ export class MessageBridge {
 
     saveSidePanelSessionBinding(payload) {
         saveSidePanelSessionBinding(payload);
+        this.state.rememberHistoryEntry?.(payload?.tabId, payload?.sessionId || null);
     }
 
     saveContextSettings(payload) {

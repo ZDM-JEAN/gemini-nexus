@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 $here=$PSScriptRoot
-if (!(Test-Path -LiteralPath (Join-Path $here 'artifacts/chrome-extension/manifest.json'))) { throw 'Isolated candidate package not found.' }
+if (!(Test-Path -LiteralPath (Join-Path $here 'artifacts/drive-preview-extension/manifest.json'))) { throw 'Isolated candidate package not found.' }
 $token=Read-Host -AsSecureString 'Paste a DeepSeek API key (input hidden; four synthetic sources, one billed request at most)'
 $bstr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($token)
 try {

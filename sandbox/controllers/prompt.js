@@ -354,13 +354,6 @@ export class PromptController {
             files: Array.isArray(files) ? files.length : 0,
         });
 
-        if (this.app.pageContextActive) {
-            sendToBackground({
-                action: 'CHECK_PAGE_CONTEXT_WARNING',
-                pageContexts: this.app.getPageContexts ? this.app.getPageContexts() : [],
-            });
-        }
-
         sendToBackground(payload);
     }
 

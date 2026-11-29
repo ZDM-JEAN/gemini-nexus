@@ -60,6 +60,16 @@ export function initDrivePreview() {
     fixtures.id = 'drive-preview-open-fixtures';
     const pages = el('fieldset');
     pages.append(el('legend', '添加网页'));
+    const pickDocs = el('button', '从模拟 Google Picker 选文件');
+    pickDocs.id = 'drive-preview-pick-docs';
+    pickDocs.type = 'button';
+    const takeDocs = el('button', '导入刚才的选择');
+    takeDocs.id = 'drive-preview-import-docs';
+    takeDocs.type = 'button';
+    takeDocs.disabled = true;
+    const realPicker = el('button', '打开 Google 官方授权检查（不发给模型）');
+    realPicker.id = 'drive-preview-real-picker';
+    realPicker.type = 'button';
     const docs = el('fieldset');
     docs.append(el('legend', '从 Google Drive 添加（模拟）'));
     const selections = [];
@@ -70,6 +80,7 @@ export function initDrivePreview() {
         const label = el('label');
         label.append(checkbox, document.createTextNode(title));
         (kind === 'page' ? pages : docs).append(label);
+        if (kind === 'doc') checkbox.disabled = true;
         selections.push({ kind, id, checkbox });
     }
     const questionLabel = el('label', '提问');
@@ -99,7 +110,10 @@ export function initDrivePreview() {
         description,
         fixtures,
         pages,
+        pickDocs,
+        takeDocs,
         docs,
+        realPicker,
         questionLabel,
         consentLabel,
         send,
@@ -110,8 +124,110 @@ export function initDrivePreview() {
     opener.addEventListener('click', () => modal.showModal());
     close.addEventListener('click', () => modal.close());
     let generation = 0;
+    let picker = null;
+    const docOptions = selections.filter(({ kind }) => kind === 'doc');
+    const previousPicker = () => {
+        picker = null;
+        takeDocs.disabled = true;
+    };
+    const removeDocSelection = () => {
+        for (const { checkbox } of docOptions) {
+            checkbox.checked = false;
+            checkbox.disabled = true;
+        }
+        consent.checked = false;
+    };
+    realPicker.addEventListener('click', async () => {
+        try {
+            await chrome.tabs.create({ url: 'http://127.0.0.1:18762/oauth/' });
+            output.textContent =
+                '正式 Google 检查在独立标签页；没有启动本地授权检查程序时会打不开。文档不会回传或发给模型。';
+        } catch {
+            output.textContent = '无法打开本地 Google 检查页面。';
+        }
+    });
+    pickDocs.addEventListener('click', async () => {
+        previousPicker();
+        removeDocSelection();
+        const attempt = ++generation;
+        pickDocs.disabled = true;
+        const url = FIXTURE_ORIGIN + '/mock/picker/#' + crypto.randomUUID();
+        try {
+            const tab = await chrome.tabs.create({ url, active: true });
+            if (!Number.isInteger(tab.id)) throw new Error('missing tab');
+            if (attempt !== generation || !modal.open) {
+                return;
+            }
+            picker = { tabId: tab.id, url };
+            takeDocs.disabled = false;
+            output.textContent = '在新标签页确定选择，再回来点击「导入刚才的选择」。';
+        } catch {
+            if (attempt === generation) output.textContent = '模拟选件窗口未打开。';
+        } finally {
+            if (attempt === generation) pickDocs.disabled = false;
+        }
+    });
+    takeDocs.addEventListener('click', async () => {
+        if (!picker) return;
+        const expected = picker;
+        const attempt = generation;
+        takeDocs.disabled = true;
+        try {
+            const tab = await chrome.tabs.get(expected.tabId);
+            if (tab.pendingUrl || tab.url !== expected.url) throw new Error('invalid tab');
+            const [result] = await chrome.scripting.executeScript({
+                target: { tabId: expected.tabId },
+                args: [expected.url],
+                func: (pinned) => {
+                    if (location.href !== pinned) return '';
+                    const receipt = document.querySelector('form[data-nexus-picker-ready]');
+                    const code = receipt?.getAttribute('data-nexus-picker-ready') || '';
+                    receipt?.removeAttribute('data-nexus-picker-ready');
+                    return code;
+                },
+            });
+            if (attempt !== generation || picker !== expected || !modal.open) return;
+            const current = await chrome.tabs.get(expected.tabId);
+            if (current.pendingUrl || current.url !== expected.url)
+                throw new Error('navigation changed');
+            const code = result?.result;
+            if (!/^(?:A|B|AB)$/.test(code || '')) {
+                output.textContent = '模拟选择尚未确认，请先在新标签页点击确定。';
+                return;
+            }
+            if (attempt !== generation || picker !== expected || !modal.open) return;
+            // Close only from the document that provided the receipt. A tab ID survives navigation.
+            const [completed] = await chrome.scripting.executeScript({
+                target: { tabId: expected.tabId, documentIds: [result.documentId] },
+                args: [expected.url],
+                func: (url) => {
+                    if (location.href !== url) return false;
+                    window.close();
+                    return true;
+                },
+            });
+            if (!completed?.result) throw new Error('picker changed');
+            if (attempt !== generation || picker !== expected || !modal.open) return;
+            for (const { id, checkbox } of docOptions) {
+                checkbox.checked = code.includes(id.at(-1));
+                checkbox.disabled = !checkbox.checked;
+            }
+            consent.checked = false;
+            previousPicker();
+            output.textContent = '已导入模拟文件。可取消不想发送的项目；发送前需再次确认。';
+        } catch {
+            if (attempt === generation && picker === expected) {
+                previousPicker();
+                output.textContent = '模拟选择页已关闭或离开，未导入任何文件。请重新选择。';
+            }
+        } finally {
+            if (attempt === generation && picker === expected) takeDocs.disabled = false;
+        }
+    });
     modal.addEventListener('close', () => {
         generation += 1;
+        previousPicker();
+        pickDocs.disabled = false;
         question.value = '';
         consent.checked = false;
         for (const { checkbox } of selections) checkbox.checked = false;
@@ -123,6 +239,7 @@ export function initDrivePreview() {
             send,
         ])
             control.disabled = false;
+        removeDocSelection();
     });
     fixtures.addEventListener('click', async () => {
         try {
@@ -145,19 +262,30 @@ export function initDrivePreview() {
         const show = (value) => {
             if (attempt === generation && modal.open) output.textContent = value;
         };
-        const controls = [...selections.map(({ checkbox }) => checkbox), question, consent, send];
+        const controls = [
+            ...selections.map(({ checkbox }) => checkbox),
+            pickDocs,
+            takeDocs,
+            question,
+            consent,
+            send,
+        ];
+        const prior = controls.map((control) => control.disabled);
         try {
             const selected = selections.filter(({ checkbox }) => checkbox.checked);
             if (!consent.checked) throw new Error('请先确认仅发送到本机模拟接口。');
             const userQuestion = question.value.trim();
             if (!userQuestion) throw new Error('请填写问题。');
-            if (!selected.some((s) => s.kind === 'doc') || !selected.some((s) => s.kind === 'page'))
-                throw new Error('请选择网页和模拟文档。');
+            if (!selected.some((s) => s.kind === 'page'))
+                throw new Error('请至少选择一个演示网页。');
             for (const control of controls) control.disabled = true;
             show('正在读取本轮选中的演示来源…');
+            const readStart = performance.now();
             const stage = await Promise.all(
                 selected.map(async ({ kind, id }) => ({ kind, value: await readFixture(kind, id) }))
             );
+            performance.clearMeasures('drive-preview-read');
+            performance.measure('drive-preview-read', { start: readStart, end: performance.now() });
             if (attempt !== generation || !modal.open) return;
             show(
                 await sendMockTurn({
@@ -172,7 +300,9 @@ export function initDrivePreview() {
         } finally {
             if (attempt === generation) {
                 consent.checked = false;
-                for (const control of controls) control.disabled = false;
+                controls.forEach((control, index) => {
+                    control.disabled = prior[index];
+                });
             }
         }
     });
