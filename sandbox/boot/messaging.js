@@ -76,6 +76,14 @@ export class AppMessageBridge {
     }
 
     dispatch(action, payload, event) {
+        if (action === 'DRIVE_RESULT') {
+            if (Array.isArray(payload)) {
+                document.getElementById('import-drive-btn').hidden = true;
+                for (const doc of payload) this.app.imageManager.addDriveExcerpt(doc);
+                this.ui.updateStatus('文档已加入本轮，可点附件上的 × 移除。');
+            } else this.ui.updateStatus(payload);
+            return;
+        }
         if (action === 'RESTORE_SHORTCUTS') {
             this.ui.updateShortcuts(payload);
             return;

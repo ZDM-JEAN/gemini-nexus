@@ -354,6 +354,10 @@ async function main() {
     await Promise.all([
         writePackagedManifest(),
         copyIntoPackage('logo.png'),
+        copyIntoPackage('drive'),
+        ...['export-check.mjs', 'local-turn.mjs'].map((file) =>
+            copyIntoPackage('scripts/drive-oauth-preview/' + file, 'drive/modules/' + file)
+        ),
         copyIntoPackage('assets/icons'),
         copyIntoPackage('assets/cursors'),
         copyIntoPackage('background'),

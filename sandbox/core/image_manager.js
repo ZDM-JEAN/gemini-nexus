@@ -310,6 +310,12 @@ export class ImageManager {
         this.inputFn.focus();
     }
 
+    addDriveExcerpt({ label, text }) {
+        this.files.push({ name: 'Drive · ' + label, type: 'text/plain', driveText: text });
+        this._render();
+        this.inputFn.focus();
+    }
+
     removeFile(index) {
         this.files.splice(index, 1);
         this._render();

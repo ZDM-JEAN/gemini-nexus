@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+    <meta charset="utf-8" /><title>Google Drive · Gemini Nexus</title>
+    <h1>Google Drive · Gemini Nexus</h1>
+    <form id="setup">
+        <p>Google Cloud 应用配置只在本页使用。</p>
+        <label
+            >网页 OAuth 客户端 ID
+            <input id="client" required pattern="[A-Za-z0-9_-]+\.apps\.googleusercontent\.com"
+        /></label>
+        <label>项目编号 <input id="project" required pattern="[0-9]{5,30}" /></label>
+        <label
+            >Picker API 密钥 <input id="key" type="password" required autocomplete="off"
+        /></label>
+        <label>可选的本机模型名称（导入原聊天请留空） <input id="model" maxlength="128" /></label>
+        <button>使用以上配置</button>
+    </form>
+    <p>
+        选择 1–5 份 Google 文档，读取每份开头最多 4000
+        字。可将摘录导入原聊天，发送前可预览并确认当前模型。
+    </p>
+    <button id="attach" type="button" disabled>将已预览的文档交给当前聊天</button>
+    <pre id="excerpts" style="white-space: pre-wrap"></pre>
+    <button id="pick" type="button" disabled>由 Google 登录并选文档</button>
+    <button id="read" type="button" disabled>读取并预览所选文档</button>
+    <button id="clear" type="button">清空本页选择和本页令牌</button>
+    <section id="joint" hidden>
+        <h2>发送前核对</h2>
+        <p id="destination"></p>
+        <fieldset id="sources"><legend>本轮来源</legend></fieldset>
+        <label>问题 <textarea id="question" maxlength="2000"></textarea></label>
+        <p>下面是本轮会发给模型的完整消息。</p>
+        <pre id="scope" style="white-space: pre-wrap"></pre>
+        <label
+            ><input
+                id="confirm"
+                type="checkbox"
+            />我已核对这些来源，同意发送到上面的本机模型。</label
+        >
+        <button id="send" type="button" disabled>发送这一轮</button>
+        <p id="latency" role="status"></p>
+        <pre id="answer" style="white-space: pre-wrap" role="status"></pre>
+    </section>
+    <p id="status" role="status"></p>
+    <script src="https://accounts.google.com/gsi/client" defer></script>
+    <script src="https://apis.google.com/js/api.js" defer></script>
+    <script type="module" src="/drive/picker.mjs"></script>
+</html>

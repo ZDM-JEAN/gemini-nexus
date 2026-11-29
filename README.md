@@ -31,6 +31,10 @@
 
 </div>
 
+### Local daily release 5.7.2
+
+Reload the extension in Chrome. The **Gemini Nexus 5.7.2** shortcut opens the default Chrome profile containing the project copy. Open **More → Google Drive** in the composer. Start `drive/start-drive.cmd` from the installed folder and enter your Google Cloud web app settings on the local page. Select up to five Google Docs, preview the first 4,000 characters per document, and approve the handoff. Return to the original composer and use the Drive import item under More. Remove individual attachments or confirm the remaining excerpts and model when sending. Live Google authorization, model latency and connectivity in China await personal testing.
+
 ### Local daily release 5.7.1
 
 The **Gemini Nexus 5.7.1** desktop shortcut opens the dedicated Chrome profile. The original profile retains 4.2.3 as a fallback. Each profile has its own sign-ins, provider settings and chat history.

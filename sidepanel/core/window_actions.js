@@ -34,10 +34,77 @@ import {
     restoreTextSelectionBlacklist,
 } from './preferences.js';
 
+let driveSelection;
 const WINDOW_MESSAGE_HANDLERS = {
     UI_READY(payload, bridge) {
         bridge.state.markUiReady();
         publishHostContext(bridge.frame, () => bridge.isRunningInTab());
+    },
+    async OPEN_GOOGLE_DRIVE(payload, bridge) {
+        const hash = '#' + crypto.randomUUID();
+        const selection = { url: 'http://127.0.0.1:18762/drive/' + hash };
+        driveSelection = selection;
+        try {
+            const tab = await chrome.tabs.create({
+                url: chrome.runtime.getURL('drive/start.html') + hash,
+            });
+            selection.tabId = tab.id;
+        } catch {
+            if (selection === driveSelection)
+                bridge.frame.postMessage({ action: 'DRIVE_RESULT', payload: '选件页未能打开。' });
+        }
+    },
+    async IMPORT_GOOGLE_DRIVE(payload, bridge) {
+        const selection = driveSelection;
+        try {
+            if (!selection?.tabId) throw Error();
+            const tab = await chrome.tabs.get(selection.tabId);
+            if (tab.pendingUrl || tab.url !== selection.url) throw Error();
+            const [read] = await chrome.scripting.executeScript({
+                target: { tabId: tab.id },
+                args: [selection.url],
+                func: (url) => {
+                    if (location.href !== url) return '';
+                    const button = document.getElementById('attach');
+                    const receipt = button?.dataset.receipt;
+                    if (button) delete button.dataset.receipt;
+                    return receipt || '';
+                },
+            });
+            const docs = JSON.parse(read.result);
+            if (
+                !Array.isArray(docs) ||
+                !docs.length ||
+                docs.length > 5 ||
+                !docs.every(
+                    (d) =>
+                        typeof d.label === 'string' &&
+                        typeof d.text === 'string' &&
+                        d.text.length <= 8000
+                )
+            )
+                throw Error();
+            const [check] = await chrome.scripting.executeScript({
+                target: { tabId: tab.id, documentIds: [read.documentId] },
+                func: () => location.href,
+            });
+            const current = await chrome.tabs.get(tab.id);
+            if (
+                driveSelection !== selection ||
+                check.result !== selection.url ||
+                current.pendingUrl ||
+                current.url !== selection.url
+            )
+                throw Error();
+            driveSelection = null;
+            bridge.frame.postMessage({ action: 'DRIVE_RESULT', payload: docs });
+        } catch {
+            if (driveSelection === selection)
+                bridge.frame.postMessage({
+                    action: 'DRIVE_RESULT',
+                    payload: '没有可导入的文档。请在原选件页先点「将已预览的文档交给当前聊天」。',
+                });
+        }
     },
     OPEN_FULL_PAGE(payload, bridge) {
         bridge.openFullPage();

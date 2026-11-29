@@ -492,6 +492,17 @@ try {
                 )
             );
         }
+        if (release) {
+            const { checkDailyDrive } = await import('./daily-drive-browser-check.mjs');
+            await checkDailyDrive({
+                extension,
+                testTab,
+                cdp,
+                inside,
+                until,
+                receipt: workbookReceipt,
+            });
+        }
         await cdp('Target.closeTarget', { targetId: testTab });
         console.log(
             'Isolated Chrome: actual attachment picker + two-sheet local Excel extraction + DeepSeek-style localhost payload + sheet deselection verified.'

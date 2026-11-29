@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+    <meta charset="utf-8" /><title>Google Drive · Gemini Nexus</title>
+    <h1>从 Google Drive 选文档</h1>
+    <p>
+        第一次使用，请在已安装扩展的 drive 文件夹里双击
+        <b>start-drive.cmd</b>，并保持窗口打开。需要本机安装 Node.js。
+    </p>
+    <p>
+        打开下面的选件页，填写 Google Cloud 应用的网页客户端 ID、项目编号和受限制的 Picker API
+        密钥。这些值只用于你自己的应用。无需提供客户端密钥。
+    </p>
+    <p>
+        应用需启用 Google Picker API 和 Google Drive API，并将
+        <code>http://127.0.0.1:18762</code> 登记为获准的 JavaScript 来源。
+    </p>
+    <p><a id="picker-link" href="http://127.0.0.1:18762/drive/" rel="noreferrer">打开选件页</a></p>
+    <p>
+        可选择 1–5 份 Google 文档，每份预览前 4000
+        字。预览后点「将已预览的文档交给当前聊天」，回到原聊天导入。
+    </p>
+    <script src="start.js"></script>
+</html>

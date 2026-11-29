@@ -52,6 +52,8 @@ export const FooterTemplate = `
                                 <span data-i18n="toolsMore">More</span>
                             </button>
                             <div id="tools-more-menu" class="tools-menu" role="menu" hidden>
+                                <button id="google-drive-btn" type="button" class="tools-menu-item" role="menuitem">Google Drive</button>
+                                <button id="import-drive-btn" type="button" class="tools-menu-item" role="menuitem" hidden>导入刚选的 Drive 文档</button>
                                 <button id="quote-btn" class="tools-menu-item context-aware" role="menuitem" data-i18n-title="quoteTooltip" title="Quote selected text from page">
                                     ${TemplateIcons.QUOTE}
                                     <span data-i18n="quote">Quote</span>
