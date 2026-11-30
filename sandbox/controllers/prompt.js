@@ -1,3 +1,4 @@
+import { driveInputAllowance, planDriveFiles } from '../core/drive_budget.js';
 import { appendMessage } from '../render/message.js';
 import { sendToBackground, saveSessionsToStorage } from '../../shared/messaging/index.js';
 import { t } from '../core/i18n.js';
@@ -103,6 +104,23 @@ export class PromptController {
             sessionId,
             ...(systemInstruction ? { systemInstruction } : {}),
             ...requestExtra,
+        };
+    }
+
+    getDrivePlan(files, question) {
+        const allowance = driveInputAllowance(
+            this.app.getConnectionProvider(),
+            this.app.getSelectedModel(),
+            this.getConnectionData()
+        );
+        return {
+            allowance,
+            files: planDriveFiles(files, {
+                allowance,
+                prompt: question,
+                history: this.sessionManager.getCurrentSession()?.messages ?? [],
+                pageContext: this.app.pageContextActive === true,
+            }),
         };
     }
 
@@ -286,7 +304,18 @@ export class PromptController {
 
         const driveFiles = files.filter((file) => typeof file.driveText === 'string');
         const otherFiles = files.filter((file) => typeof file.driveText !== 'string');
-        const driveText = driveFiles.map((file) => file.name + '\n' + file.driveText).join('\n\n');
+        const drivePlan = driveFiles.length ? this.getDrivePlan(driveFiles, text) : null;
+        const driveText =
+            drivePlan?.files
+                .filter((file) => file.excerpt.trim())
+                .map((file) => file.name + '\n' + file.excerpt)
+                .join('\n\n') || '';
+        if (driveFiles.length && !driveText) {
+            this.ui.updateStatus(
+                '本轮没有空间发送 Drive 文件。请缩短问题、减少上下文或换一个模型。'
+            );
+            return;
+        }
         files = otherFiles;
         if (!this.verifyAttachmentDraft(text, files)) return;
         if (!this.sessionManager.currentSessionId) {

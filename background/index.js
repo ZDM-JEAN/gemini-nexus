@@ -118,16 +118,6 @@ console.info(
     '[Gemini Nexus] Local debug bridge: http://127.0.0.1:17321/health (requires native logger host)'
 );
 
-// Side panel sandbox can keep isGenerating=true across SW restarts. Notify
-// open extension pages so they unstick the send button.
-try {
-    chrome.runtime
-        .sendMessage({ action: 'SERVICE_WORKER_STARTED', ts: Date.now() })
-        .catch(() => {});
-} catch {
-    // No receivers yet — ignore.
-}
-
 const sessionManager = new GeminiSessionManager();
 const imageManager = new ImageManager();
 const controlManager = new BrowserControlManager();

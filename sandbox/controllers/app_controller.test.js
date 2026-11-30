@@ -457,6 +457,43 @@ describe('AppController session restore behavior', () => {
         });
     });
 
+    it('keeps a pending prompt active when the service worker wakes for it', async () => {
+        const { app, ui } = createAppHarness();
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const reset = vi.spyOn(app.prompt, 'forceClearGenerating');
+        vi.useFakeTimers();
+        try {
+            app.prompt.setGeneratingState(true, 'pending-session');
+            await app.handleIncomingMessage({
+                data: {
+                    action: 'BACKGROUND_MESSAGE',
+                    payload: { action: 'SERVICE_WORKER_STARTED' },
+                },
+            });
+            expect(app.generatingSessionId).toBe('pending-session');
+            expect(ui.setLoading).toHaveBeenLastCalledWith(true);
+            expect(reset).not.toHaveBeenCalled();
+            expect(warn).not.toHaveBeenCalled();
+
+            await app.handleIncomingMessage({
+                data: {
+                    action: 'BACKGROUND_MESSAGE',
+                    payload: {
+                        action: 'BACKGROUND_REQUEST_ERROR',
+                        requestAction: 'SEND_PROMPT',
+                        error: 'Worker stopped',
+                    },
+                },
+            });
+            expect(app.isGenerating).toBe(false);
+            expect(ui.setLoading).toHaveBeenLastCalledWith(false);
+            expect(ui.updateStatus).toHaveBeenLastCalledWith('Worker stopped');
+        } finally {
+            vi.useRealTimers();
+            warn.mockRestore();
+        }
+    });
+
     it('ignores malformed incoming window messages', async () => {
         const { app, ui } = createAppHarness();
 

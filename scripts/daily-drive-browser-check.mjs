@@ -39,7 +39,7 @@ export async function checkDailyDrive({
             }
             if (url.searchParams.get('alt') === 'media') {
                 if (!url.pathname.endsWith('synthetic-doc-B')) throw Error('Unexpected content download');
-                return new Response('# CHECK-DRIVE-B', {headers:{'Content-Type':'application/octet-stream'}});
+                return new Response('# CHECK-DRIVE-B\\n' + 'b'.repeat(7800) + 'TAIL-DRIVE-B', {headers:{'Content-Type':'application/octet-stream'}});
             }
             return url.pathname.endsWith('/export')
                 ? new Response(first ? 'CHECK-DRIVE-A' : 'CHECK-DRIVE-B', {headers:{'Content-Type':'text/plain'}})
@@ -171,6 +171,10 @@ export async function checkDailyDrive({
                 );
             await cdp('Target.activateTarget', { targetId: testTab });
             const preview = "document.querySelector('.drive-preview')";
+            await inside(preview + ".querySelector('summary').click()");
+            if (round === 1)
+                await until(() => inside(preview + ".textContent.includes('TAIL-DRIVE-B')"));
+
             assert.equal(
                 (await inside(preview + '.textContent')).includes('CHECK-DRIVE-B'),
                 round === 1
@@ -191,6 +195,8 @@ export async function checkDailyDrive({
             });
             assert.ok(body.includes('CHECK-DRIVE-A'));
             assert.equal(body.includes('CHECK-DRIVE-B'), round === 1);
+            assert.equal(body.includes('TAIL-DRIVE-B'), round === 1);
+
             await until(() =>
                 inside(
                     "document.querySelector('#chat-history').textContent.split('XLSX MOCK RECEIVED').length >= " +

@@ -67,6 +67,8 @@ export function initAppMode() {
             );
 
             const app = new AppController(sessionManager, ui, imageManager);
+            imageManager.getDrivePlan = (files, question) =>
+                app.prompt.getDrivePlan(files, question);
 
             // Bind click handlers before flushing queued parent messages so a
             // restore-handler failure cannot leave the shell with dead buttons.

@@ -7,11 +7,11 @@ export function exportSelectedSizes(selection, token, fetcher = globalThis.fetch
     return exportDocuments(selection, token, fetcher, false);
 }
 
-export function exportSelectedExcerpts(selection, token, fetcher = globalThis.fetch) {
-    return exportDocuments(selection, token, fetcher, true);
+export function exportSelectedExcerpts(selection, token, fetcher = globalThis.fetch, limit = 4000) {
+    return exportDocuments(selection, token, fetcher, true, limit);
 }
 
-async function exportDocuments(selection, token, fetcher, preview) {
+async function exportDocuments(selection, token, fetcher, preview, limit) {
     if (
         !Array.isArray(selection) ||
         selection.length < 1 ||
@@ -46,7 +46,7 @@ async function exportDocuments(selection, token, fetcher, preview) {
                 results.push({ ok: false });
                 continue;
             }
-            results.push(await readTextExcerpt(response, preview));
+            results.push(await readTextExcerpt(response, preview, limit));
         } catch {
             results.push({ ok: false });
         }
@@ -54,7 +54,7 @@ async function exportDocuments(selection, token, fetcher, preview) {
     return results;
 }
 
-export async function readTextExcerpt(response, preview = true) {
+export async function readTextExcerpt(response, preview = true, limit = 4000) {
     if (!response.ok || !response.body) {
         await response.body?.cancel();
         return { ok: false };
@@ -75,7 +75,12 @@ export async function readTextExcerpt(response, preview = true) {
         text += decoder.decode();
         if (text.includes('\0')) throw Error();
         const chars = Array.from(text);
-        return { ok: true, size, length: chars.length, text: chars.slice(0, 4000).join('') };
+        return {
+            ok: true,
+            size,
+            length: chars.length,
+            text: limit >= chars.length ? text : chars.slice(0, limit).join(''),
+        };
     } catch {
         await reader.cancel().catch(() => {});
         return { ok: false };

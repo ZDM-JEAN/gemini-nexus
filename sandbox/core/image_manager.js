@@ -22,6 +22,11 @@ export class ImageManager {
         this.drivePanel.hidden = true;
         this.imagePreview.before(this.workbookPanel, this.drivePanel);
         this.initListeners();
+        this.inputFn.addEventListener('input', () => this.refreshDrivePreview());
+        document
+            .getElementById('model-select')
+            ?.addEventListener('change', () => this.refreshDrivePreview());
+        this.drivePanel.addEventListener('toggle', () => this.refreshDrivePreview());
     }
 
     initListeners() {
@@ -346,6 +351,11 @@ export class ImageManager {
         }
     }
 
+    refreshDrivePreview() {
+        if (this.files.some((file) => typeof file.driveText === 'string'))
+            this.renderDrivePreview();
+    }
+
     renderDrivePreview() {
         const files = this.files.filter((file) => typeof file.driveText === 'string');
         this.drivePanel.hidden = files.length === 0;
@@ -354,12 +364,24 @@ export class ImageManager {
             this.drivePanel.open = false;
             return;
         }
+        const { files: plan, allowance } = this.getDrivePlan(files, this.inputFn.value.trim());
+        const counts = plan.map((file) =>
+            file.excerpt === file.driveText ? file.driveLength : Array.from(file.excerpt).length
+        );
+        const limited = plan.filter((file, i) => counts[i] < file.driveLength).length;
         const summary = document.createElement('summary');
-        summary.textContent = '预览 Drive 摘录 · ' + files.length + ' 份 · 点发送后交给当前模型';
+        summary.textContent =
+            '预览 Drive · ' +
+            files.length +
+            ' 份 · ' +
+            (limited ? limited + ' 份无法发送全文' : '可发送全文') +
+            (allowance.known ? '' : '（保守估算）');
+        this.drivePanel.append(summary);
+        if (!this.drivePanel.open) return;
         const content = document.createElement('div');
         content.className = 'drive-preview-content';
-        for (const file of files) {
-            const sent = Array.from(file.driveText).length;
+        for (const [index, file] of plan.entries()) {
+            const sent = counts[index];
             const heading = document.createElement('div');
             heading.className = 'drive-preview-file';
             heading.textContent =
@@ -367,12 +389,14 @@ export class ImageManager {
                 ' · ' +
                 sent +
                 ' 字' +
-                (file.driveLength > sent ? ' / ' + file.driveLength + ' 字（已截断）' : '');
+                (file.driveLength > sent
+                    ? ' / ' + file.driveLength + ' 字' + (sent ? '（已截断）' : '（不发送）')
+                    : '（全文）');
             const preview = document.createElement('pre');
-            preview.textContent = file.driveText;
+            preview.textContent = file.excerpt;
             content.append(heading, preview);
         }
-        this.drivePanel.append(summary, content);
+        this.drivePanel.append(content);
     }
 
     _render() {

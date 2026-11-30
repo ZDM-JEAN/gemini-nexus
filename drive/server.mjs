@@ -53,7 +53,7 @@ async function readSelectedFile(id, token) {
         label = String(meta.name || label).slice(0, 250);
         let result;
         if (meta.mimeType === 'application/vnd.google-apps.document') {
-            [result] = await exportSelectedExcerpts([id], token);
+            [result] = await exportSelectedExcerpts([id], token, fetch, Infinity);
         } else if (
             meta.mimeType?.startsWith('text/') ||
             ([
@@ -69,7 +69,9 @@ async function readSelectedFile(id, token) {
                     headers,
                     redirect: 'error',
                     signal: AbortSignal.timeout(15000),
-                })
+                }),
+                true,
+                Infinity
             );
         } else {
             return { issue: label + '：此格式暂不能读取' };

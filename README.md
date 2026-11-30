@@ -31,9 +31,9 @@
 
 </div>
 
-### Private release 5.7.3
+### Private release 5.7.4
 
-Open the desktop shortcut, then choose **More → Google Drive** in the composer. Sign in and pick documents in the Google window. The picker closes after selection and the excerpts return to the original composer. Expand the inline preview to review excerpts and truncation, remove files if needed, and click Send to share with the current model. Provision a Google Desktop OAuth client JSON at `%APPDATA%/Gemini Nexus/drive-desktop-oauth.json` on the machine and enable the Picker and Drive APIs in its Cloud project. The extension has no credential form. The picker shows all Drive file types, with up to five selections per turn. Google Docs and UTF-8 text files, including Markdown, can be imported as excerpts. Other formats are reported after selection. Each excerpt contains the first 4,000 Unicode characters at most. Real Google authorization and a two-file Markdown request were verified. See the [handoff notes](docs/drive-handoff-20261127.md#2026-11-30-私用版-573-交接) for measurements and open work.
+Open the desktop shortcut, then choose **More → Google Drive** in the composer. Sign in and pick documents in the Google window. The picker closes after selection and the excerpts return to the original composer. Expand the inline preview to review excerpts and truncation, remove files if needed, and click Send to share with the current model. Provision a Google Desktop OAuth client JSON at `%APPDATA%/Gemini Nexus/drive-desktop-oauth.json` on the machine and enable the Picker and Drive APIs in its Cloud project. The extension has no credential form. The picker shows all Drive file types, with up to five selections per turn. Google Docs and UTF-8 text files, including Markdown, can be imported as excerpts. Other formats are reported after selection. The composer estimates the available space for the current model. Files are sent in full when they fit, and the preview shows the amount sent per file when they do not. Each file can be read up to 1 MiB. Real Google authorization and a two-file Markdown request were verified. See the [handoff notes](docs/drive-handoff-20261127.md#2026-11-30-私用版-573-交接) for measurements and open work.
 
 ### Local daily release 5.7.2 (previous)
 

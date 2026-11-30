@@ -31,9 +31,9 @@
 
 </div>
 
-### 私用版 5.7.3
+### 私用版 5.7.4
 
-从桌面快捷方式打开 Gemini Nexus，在聊天框点 **更多 → Google Drive**。在 Google 窗口授权、选择文档，摘录自动回到原聊天。在聊天框展开「预览 Drive 摘录」核对每份内容和截断情况，或移除不需要的文档。点聊天框的发送按钮后才会发给当前模型。首次部署由维护者在 Google Cloud 项目启用 Picker API 和 Drive API，并将 Desktop 类型的 OAuth 客户端 JSON 放到本机 `%APPDATA%/Gemini Nexus/drive-desktop-oauth.json`。扩展界面无需填写应用参数。选件窗口可选择所有文件类型，每轮最多 5 个。Google 文档和 UTF-8 文本（含 Markdown）会读取摘录，其余格式会在选件后标明无法读取。每份最多发送前 4,000 个字符。已用真实账号验证 Drive 选件和两份 Markdown 回填与发送。验收数据和未完成项见 [开发交接](docs/drive-handoff-20261127.md#2026-11-30-私用版-573-交接)。
+从桌面快捷方式打开 Gemini Nexus，在聊天框点 **更多 → Google Drive**。在 Google 窗口授权、选择文档，摘录自动回到原聊天。在聊天框展开「预览 Drive 摘录」核对每份内容和截断情况，或移除不需要的文档。点聊天框的发送按钮后才会发给当前模型。首次部署由维护者在 Google Cloud 项目启用 Picker API 和 Drive API，并将 Desktop 类型的 OAuth 客户端 JSON 放到本机 `%APPDATA%/Gemini Nexus/drive-desktop-oauth.json`。扩展界面无需填写应用参数。选件窗口可选择所有文件类型，每轮最多 5 个。Google 文档和 UTF-8 文本（含 Markdown）会读取摘录，其余格式会在选件后标明无法读取。当前模型的预计额度够用时发送全文。额度不足时，预览会显示每份实际发送的范围。单个文件最多读取 1 MiB。已用真实账号验证 Drive 选件和两份 Markdown 回填与发送。验收数据和未完成项见 [开发交接](docs/drive-handoff-20261127.md#2026-11-30-私用版-573-交接)。
 
 ### 本机日用版 5.7.2（旧版）
 

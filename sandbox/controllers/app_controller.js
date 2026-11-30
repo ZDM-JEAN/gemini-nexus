@@ -64,6 +64,7 @@ export class AppController {
 
     togglePageContext() {
         this.pageContextActive = !this.pageContextActive;
+        this.imageManager.refreshDrivePreview?.();
         this.ui.chat.togglePageContext(this.pageContextActive);
 
         if (this.pageContextActive) {
@@ -96,6 +97,7 @@ export class AppController {
         // Multi-page selection implies page context is sent even though the
         // single-page toggle stays untouched.
         this.pageContextActive = active;
+        this.imageManager.refreshDrivePreview?.();
 
         if (active) {
             this.ui.updateStatus(`${t('readingPage')} (${this.pageContexts.length})`);
@@ -483,16 +485,6 @@ export class AppController {
                     status: payload.error || 'Background request failed.',
                     keepStatusMs: 3000,
                 });
-                return;
-            }
-            if (payload.action === 'SERVICE_WORKER_STARTED') {
-                // Side panel can outlive a SW restart with a zombie generating flag.
-                if (this.isGenerating) {
-                    console.warn(
-                        '[Gemini Nexus] Clearing stuck generating state after service worker start'
-                    );
-                    this.prompt.forceClearGenerating();
-                }
                 return;
             }
             if (payload.action === 'OPEN_TABS_RESULT') {

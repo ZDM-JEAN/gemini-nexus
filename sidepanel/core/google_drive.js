@@ -74,7 +74,9 @@ export async function pickGoogleDocuments(sessionId, bridge) {
                 (doc) =>
                     typeof doc.label === 'string' &&
                     typeof doc.text === 'string' &&
-                    doc.text.length <= 8000
+                    doc.text.length <= 1024 * 1024 &&
+                    Number.isSafeInteger(doc.length) &&
+                    doc.length > 0
             )
         ) {
             report({ sessionId, docs: payload.docs, issues });

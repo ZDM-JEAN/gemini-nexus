@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Gemini Nexus",
-    "version": "5.7.3",
+    "version": "5.7.4",
     "permissions": [
         "sidePanel",
         "storage",

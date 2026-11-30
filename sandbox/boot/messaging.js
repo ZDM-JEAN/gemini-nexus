@@ -120,6 +120,7 @@ export class AppMessageBridge {
                     }
                 }
                 if (this.resizeCallback) this.resizeCallback();
+                this.app.imageManager?.refreshDrivePreview?.();
             }
             return;
         }
