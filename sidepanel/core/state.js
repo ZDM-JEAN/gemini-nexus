@@ -107,6 +107,10 @@ export class StateManager {
     }
 
     init() {
+        chrome.windows?.getCurrent?.((owner) => {
+            if (!chrome.runtime?.lastError) this.ownerWindowId = owner?.id;
+        });
+
         chrome.storage.local.get(
             [
                 'geminiSessions',
@@ -199,7 +203,8 @@ export class StateManager {
             }
         });
 
-        chrome.tabs.onActivated.addListener(({ tabId }) => {
+        chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+            if (Number.isInteger(this.ownerWindowId) && this.ownerWindowId !== windowId) return;
             if (this.hasFixedTabContext()) return;
             if (this.isStandalonePage) return;
 

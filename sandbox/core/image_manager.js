@@ -1,3 +1,4 @@
+import { focusPrompt } from '../ui/prompt_focus.js';
 import { readWorkbookAttachment, selectedWorkbookFile } from './workbook_attachment.js';
 
 export class ImageManager {
@@ -16,7 +17,10 @@ export class ImageManager {
         this.workbookPanel = document.createElement('div');
         this.workbookPanel.id = 'workbook-attachment-picker';
         this.workbookPanel.hidden = true;
-        this.imagePreview.before(this.workbookPanel);
+        this.drivePanel = document.createElement('details');
+        this.drivePanel.className = 'drive-preview';
+        this.drivePanel.hidden = true;
+        this.imagePreview.before(this.workbookPanel, this.drivePanel);
         this.initListeners();
     }
 
@@ -307,13 +311,18 @@ export class ImageManager {
     addFile(base64, type, name, workbookSummary) {
         this.files.push({ base64, type, name, ...(workbookSummary ? { workbookSummary } : {}) });
         this._render();
-        this.inputFn.focus();
+        focusPrompt(this.inputFn);
     }
 
-    addDriveExcerpt({ label, text }) {
-        this.files.push({ name: 'Drive · ' + label, type: 'text/plain', driveText: text });
+    addDriveExcerpt({ label, text, length }) {
+        this.files.push({
+            name: 'Drive · ' + label,
+            type: 'text/plain',
+            driveText: text,
+            driveLength: length,
+        });
         this._render();
-        this.inputFn.focus();
+        focusPrompt(this.inputFn);
     }
 
     removeFile(index) {
@@ -337,7 +346,37 @@ export class ImageManager {
         }
     }
 
+    renderDrivePreview() {
+        const files = this.files.filter((file) => typeof file.driveText === 'string');
+        this.drivePanel.hidden = files.length === 0;
+        this.drivePanel.replaceChildren();
+        if (!files.length) {
+            this.drivePanel.open = false;
+            return;
+        }
+        const summary = document.createElement('summary');
+        summary.textContent = '预览 Drive 摘录 · ' + files.length + ' 份 · 点发送后交给当前模型';
+        const content = document.createElement('div');
+        content.className = 'drive-preview-content';
+        for (const file of files) {
+            const sent = Array.from(file.driveText).length;
+            const heading = document.createElement('div');
+            heading.className = 'drive-preview-file';
+            heading.textContent =
+                file.name +
+                ' · ' +
+                sent +
+                ' 字' +
+                (file.driveLength > sent ? ' / ' + file.driveLength + ' 字（已截断）' : '');
+            const preview = document.createElement('pre');
+            preview.textContent = file.driveText;
+            content.append(heading, preview);
+        }
+        this.drivePanel.append(summary, content);
+    }
+
     _render() {
+        this.renderDrivePreview();
         this.imagePreview.innerHTML = '';
 
         if (this.files.length === 0) {

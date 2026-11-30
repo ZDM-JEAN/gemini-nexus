@@ -126,13 +126,13 @@ export function bindToolButtonEvents(app, ui) {
 
     document.getElementById('google-drive-btn')?.addEventListener('click', () => {
         closeMenu('tools-more-menu', 'tools-more-btn');
-        document.getElementById('import-drive-btn').hidden = false;
-        window.parent.postMessage({ action: 'OPEN_GOOGLE_DRIVE' }, '*');
-    });
-
-    document.getElementById('import-drive-btn')?.addEventListener('click', () => {
-        closeMenu('tools-more-menu', 'tools-more-btn');
-        window.parent.postMessage({ action: 'IMPORT_GOOGLE_DRIVE' }, '*');
+        window.parent.postMessage(
+            {
+                action: 'OPEN_GOOGLE_DRIVE',
+                payload: { sessionId: app.sessionManager.currentSessionId ?? null },
+            },
+            '*'
+        );
     });
 
     const quoteBtn = document.getElementById('quote-btn');

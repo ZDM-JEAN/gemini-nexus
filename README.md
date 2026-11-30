@@ -31,7 +31,11 @@
 
 </div>
 
-### Local daily release 5.7.2
+### Private release 5.7.3
+
+Open the desktop shortcut, then choose **More → Google Drive** in the composer. Sign in and pick documents in the Google window. The picker closes after selection and the excerpts return to the original composer. Expand the inline preview to review excerpts and truncation, remove files if needed, and click Send to share with the current model. Provision a Google Desktop OAuth client JSON at `%APPDATA%/Gemini Nexus/drive-desktop-oauth.json` on the machine and enable the Picker and Drive APIs in its Cloud project. The extension has no credential form. The picker shows all Drive file types, with up to five selections per turn. Google Docs and UTF-8 text files, including Markdown, can be imported as excerpts. Other formats are reported after selection. Each excerpt contains the first 4,000 Unicode characters at most. Real Google authorization and a two-file Markdown request were verified. See the [handoff notes](docs/drive-handoff-20261127.md#2026-11-30-私用版-573-交接) for measurements and open work.
+
+### Local daily release 5.7.2 (previous)
 
 Reload the extension in Chrome. The **Gemini Nexus 5.7.2** shortcut opens the default Chrome profile containing the project copy. Open **More → Google Drive** in the composer. Start `drive/start-drive.cmd` from the installed folder and enter your Google Cloud web app settings on the local page. Select up to five Google Docs, preview the first 4,000 characters per document, and approve the handoff. Return to the original composer and use the Drive import item under More. Remove individual attachments or confirm the remaining excerpts and model when sending. Live Google authorization, model latency and connectivity in China await personal testing.
 

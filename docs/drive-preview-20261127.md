@@ -2,13 +2,13 @@
 
 本机演示不需要任何账户。在此副本运行 `node scripts/drive-preview-mock.mjs`，由隔离 Chrome 加载本副本的解包扩展后打开侧栏，点「Drive 演示」→「打开 3 张测试网页」→勾选两网页和两模拟文档，填写任意非敏感测试问题，确认后发送。回显四个来源；取消 B 后重新确认发送，下一轮只包含仍勾选的来源。测试模拟服务仅绑定 127.0.0.1:18761；不调用真实模型，不保存正文，不接触私有 Drive 或用户的现用浏览器。正常聊天的 provider 选项不会改变此演示的目的地。
 
-真实接入尚未启用。应使用由用户管理的 Google Cloud 项目，启用 Google Picker API、Google Drive API，配置受限 API key 和 OAuth 客户端，明确注册实际的测试网页来源。使用 Google 官方账户页面，由用户输入密码并授权；扩展不接收密码。不在 MV3 有权限页面内加载远程脚本：把 Picker 放到独立的普通网页环境，锁定真实来源并采用一次性的握手（仅传内存中可验证的选择结果；不把 token 或文件正文放进 URL、日志或消息历史）。限制 `drive.file` 到被用户选中的文件；它并非 OAuth 级只读，本软件只允许 Drive 的 GET / export 请求。仅首版 Google Docs 的纯文本导出；首次测试只用用户创建的非敏感样文。独立本地预览可以先验 OAuth/选档；不要把选档授权当作将正文交给模型的同意。
+本文记录 11 月 27 日的隔离演示。5.7.3 私用版的实际用法与验收见 [开发交接](drive-handoff-20261127.md#2026-11-30-私用版-573-交接)。独立测试页的本机模型联调入口见 [本人验收两份 Google Docs](drive-picker-preview-20261128.md)。应使用由用户管理的 Google Cloud 项目，启用 Google Picker API、Google Drive API，配置受限 API key 和 OAuth 客户端，明确注册实际的测试网页来源。使用 Google 官方账户页面，由用户输入密码并授权；扩展不接收密码。不在 MV3 有权限页面内加载远程脚本：把 Picker 放到独立的普通网页环境，锁定真实来源并采用一次性的握手（仅传内存中可验证的选择结果；不把 token 或文件正文放进 URL、日志或消息历史）。限制 `drive.file` 到被用户选中的文件；它并非 OAuth 级只读，本软件只允许 Drive 的 GET / export 请求。仅首版 Google Docs 的纯文本导出；首次测试只用用户创建的非敏感样文。独立本地预览可以先验 OAuth/选档；不要把选档授权当作将正文交给模型的同意。
 
-禁止在普通 DeepSeek 公共 API 或其他回退提供商上启用真实 Drive 内容。Google Workspace 的用途限制必须与实际提供方的条款兼容；默认 DeepSeek API 通用条款允许对去标识化输入输出进行训练用途再利用，不能用按钮或免责声明替代对不训练条款的核实。可信的本地离线推理或单独核实了不训练条款的专用模型端点，才可考虑独立开启。再核 Google 项目授权、组织限制、目的地与显式同意；只在本轮确认发送，并将原文仅暂存内存。原文不能经附件上传回退、自动重试、摘要记忆发送或端点降级；同一聊天之前的回答也可能引用文件内容，不能盲目重放给其他提供方。已发送内容不会因取消勾选而从接收方撤回。
+这套隔离演示只向本机模拟接口或明确配置的本机模型发起请求。原接入评审对通用模型端点记录了以下待核实事项。Google Workspace 的用途限制必须与实际提供方的条款兼容；默认 DeepSeek API 通用条款允许对去标识化输入输出进行训练用途再利用，不能用按钮或免责声明替代对不训练条款的核实。可信的本地离线推理或单独核实了不训练条款的专用模型端点，才可考虑独立开启。再核 Google 项目授权、组织限制、目的地与显式同意；只在本轮确认发送，并将原文仅暂存内存。原文不能经附件上传回退、自动重试、摘要记忆发送或端点降级；同一聊天之前的回答也可能引用文件内容，不能盲目重放给其他提供方。已发送内容不会因取消勾选而从接收方撤回。
 
 参考：[官方 Picker 配置](https://developers.google.com/workspace/drive/picker/guides/web-picker) · [Drive 细粒度授权](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) · [Google Workspace 用户数据政策](https://developers.google.com/workspace/workspace-api-user-data-developer-policy) · [DeepSeek 开放平台隐私政策](https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html)
 
-## 用户亲自验收 Google 授权（可选，尚未实测）
+## 用户亲自验收 Google 授权（默认只读模式）
 
 此页只显示成功数和字节数，不显示或接入聊天正文。这与侧栏的模拟联合发送是两个隔离测试。配置 Google 测试项目时启用 Drive API、Picker API，把测试账户加入 OAuth 同意页面，建立 Web OAuth Client（许可 JS 来源为 `http://127.0.0.1:18762`；如控制台拒绝此来源，不要临时改为任意公开域名），并限制 Picker API key。参考上面的 Google 官方说明。三项放入独立 PowerShell 环境变量，不提交配置值、不需要提供 Google 密码：
 

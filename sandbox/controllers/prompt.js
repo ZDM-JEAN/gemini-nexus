@@ -9,35 +9,6 @@ import {
 import { getLiveArtifactsSystemInstruction } from '../core/live_artifacts.js';
 import { splitWorkbookAttachments } from '../core/workbook_attachment.js';
 
-function confirmDriveSend(model, excerpt) {
-    const dialog = document.createElement('dialog');
-    dialog.dataset.driveConsent = '';
-    const heading = document.createElement('p');
-    heading.textContent = '确认将以下 Drive 内容发给 ' + model + '？';
-    const preview = document.createElement('pre');
-    preview.style.cssText = 'max-height:45vh;overflow:auto;white-space:pre-wrap';
-    preview.textContent = excerpt;
-    const cancel = document.createElement('button');
-    cancel.textContent = '取消';
-    const send = document.createElement('button');
-    send.textContent = '确认发送';
-    dialog.append(heading, preview, cancel, send);
-    document.body.append(dialog);
-    return new Promise((resolve) => {
-        dialog.addEventListener(
-            'close',
-            () => {
-                dialog.remove();
-                resolve(dialog.returnValue === 'send');
-            },
-            { once: true }
-        );
-        cancel.onclick = () => dialog.close();
-        send.onclick = () => dialog.close('send');
-        dialog.showModal();
-    });
-}
-
 // Idle (no stream / tool activity) budget before the UI treats a run as stuck.
 // Browser-control tool loops may legitimately run longer between model turns.
 const WATCHDOG_DEFAULT_MS = 90 * 1000;
@@ -316,23 +287,6 @@ export class PromptController {
         const driveFiles = files.filter((file) => typeof file.driveText === 'string');
         const otherFiles = files.filter((file) => typeof file.driveText !== 'string');
         const driveText = driveFiles.map((file) => file.name + '\n' + file.driveText).join('\n\n');
-        if (driveText) {
-            if (document.querySelector('dialog[data-drive-consent]')) return;
-            const model = this.app.getSelectedModel();
-            const session = this.sessionManager.currentSessionId;
-            const confirmed = await confirmDriveSend(model, driveText);
-            const currentFiles = this.imageManager.getFiles();
-            if (
-                !confirmed ||
-                this.app.isGenerating ||
-                model !== this.app.getSelectedModel() ||
-                session !== this.sessionManager.currentSessionId ||
-                text !== this.ui.inputFn.value.trim() ||
-                files.length !== currentFiles.length ||
-                files.some((file, i) => file !== currentFiles[i])
-            )
-                return;
-        }
         files = otherFiles;
         if (!this.verifyAttachmentDraft(text, files)) return;
         if (!this.sessionManager.currentSessionId) {

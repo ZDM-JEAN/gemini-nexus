@@ -1,6 +1,7 @@
 import { cropImage } from '../../shared/dom/crop_image.js';
 import { WatermarkRemover } from '../../shared/media/watermark_remover.js';
 import { t } from '../core/i18n.js';
+import { focusPrompt } from '../ui/prompt_focus.js';
 
 export function handleImageFetchResult(request, { ui, imageManager }) {
     ui.updateStatus('');
@@ -60,7 +61,7 @@ export async function handleCropScreenshotResult(request, { ui, imageManager, ap
         }
 
         ui.updateStatus('');
-        ui.inputFn.focus();
+        focusPrompt(ui.inputFn);
     } catch (error) {
         console.error('Crop error', error);
         ui.updateStatus(t('errorScreenshot'));
@@ -72,7 +73,7 @@ export function handleSelectionTextResult(request, { ui }) {
         const quote = `> ${request.text.trim()}\n\n`;
         const input = ui.inputFn;
         input.value = input.value ? input.value + '\n\n' + quote : quote;
-        input.focus();
+        focusPrompt(input);
         input.dispatchEvent(new Event('input'));
         return;
     }

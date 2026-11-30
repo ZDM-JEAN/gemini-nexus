@@ -1,3 +1,4 @@
+import { focusPrompt } from '../ui/prompt_focus.js';
 import { MessageHandler } from './message_handler.js';
 import { SessionFlowController } from './session_flow.js';
 import { PromptController } from './prompt.js';
@@ -462,7 +463,7 @@ export class AppController {
             }
             if (payload.action === 'ACTIVATE_BROWSER_CONTROL') {
                 this.toggleBrowserControl(true);
-                if (this.ui.inputFn) this.ui.inputFn.focus();
+                focusPrompt(this.ui.inputFn);
                 return;
             }
             if (payload.action === 'BROWSER_CONTROL_TOGGLE_RESULT') {

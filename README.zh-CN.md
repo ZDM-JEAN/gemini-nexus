@@ -31,7 +31,11 @@
 
 </div>
 
-### 本机日用版 5.7.2
+### 私用版 5.7.3
+
+从桌面快捷方式打开 Gemini Nexus，在聊天框点 **更多 → Google Drive**。在 Google 窗口授权、选择文档，摘录自动回到原聊天。在聊天框展开「预览 Drive 摘录」核对每份内容和截断情况，或移除不需要的文档。点聊天框的发送按钮后才会发给当前模型。首次部署由维护者在 Google Cloud 项目启用 Picker API 和 Drive API，并将 Desktop 类型的 OAuth 客户端 JSON 放到本机 `%APPDATA%/Gemini Nexus/drive-desktop-oauth.json`。扩展界面无需填写应用参数。选件窗口可选择所有文件类型，每轮最多 5 个。Google 文档和 UTF-8 文本（含 Markdown）会读取摘录，其余格式会在选件后标明无法读取。每份最多发送前 4,000 个字符。已用真实账号验证 Drive 选件和两份 Markdown 回填与发送。验收数据和未完成项见 [开发交接](docs/drive-handoff-20261127.md#2026-11-30-私用版-573-交接)。
+
+### 本机日用版 5.7.2（旧版）
 
 Chrome 重新加载扩展后，桌面 **Gemini Nexus 5.7.2** 会打开已加载项目目录的 Chrome 默认配置。聊天框点 **更多 → Google Drive**。第一次按页面提示启动扩展目录中的 `drive/start-drive.cmd` 并填写自己的 Google Cloud 应用配置。登录 Google 后可选 1–5 份 Google 文档，每份预览前 4000 字。点「将已预览的文档交给当前聊天」，回原聊天点 **更多 → 导入刚选的 Drive 文档**，可移除单份文档。发送时核对模型和摘录，再点「确认发送」。真实账号、真实模型及中国网络表现待个人实测。
 

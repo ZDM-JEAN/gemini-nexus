@@ -121,3 +121,37 @@
     border-radius: 0.4rem;
     cursor: pointer;
 }
+
+.drive-preview:not([hidden]) {
+    margin: 0 4px 8px;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}
+
+.drive-preview summary {
+    cursor: pointer;
+    line-height: 1.5;
+}
+
+.drive-preview-content {
+    margin-block-start: 0.35rem;
+    padding: 0.5rem 0.65rem;
+    max-block-size: min(26vh, 12rem);
+    overflow: auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-modal);
+}
+
+.drive-preview-file {
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.drive-preview pre {
+    margin: 0.25rem 0 0.65rem;
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

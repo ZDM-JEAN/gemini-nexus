@@ -59,6 +59,65 @@ describe('ChatController footer spacing', () => {
 
         expect(document.documentElement.style.getPropertyValue('--footer-height')).toBe('299px');
     });
+
+    it('defers observer layout writes and skips repeated offsets', () => {
+        const footer = document.querySelector('.footer');
+        const measure = vi.spyOn(footer, 'getBoundingClientRect').mockReturnValue({ height: 120 });
+        const callbacks = new Map();
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(callback) {
+                    this.callback = callback;
+                }
+                observe(element) {
+                    callbacks.set(element, this.callback);
+                }
+            }
+        );
+        const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+        const setProperty = vi.spyOn(document.documentElement.style, 'setProperty');
+        try {
+            createController();
+            setProperty.mockClear();
+            measure.mockReturnValue({ height: 121.2 });
+            callbacks.get(footer)();
+            callbacks.get(footer)();
+            expect(setProperty).not.toHaveBeenCalled();
+            expect(frame).toHaveBeenCalledTimes(1);
+            frame.mock.calls[0][0]();
+            expect(setProperty).toHaveBeenCalledWith('--footer-height', '122px');
+            setProperty.mockClear();
+            callbacks.get(footer)();
+            frame.mock.calls[1][0]();
+            expect(setProperty).not.toHaveBeenCalled();
+        } finally {
+            setProperty.mockRestore();
+            frame.mockRestore();
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('clears drafts without focusing the sandbox until the user interacts', () => {
+        const { controller } = createController();
+        const focus = vi.spyOn(controller.inputFn, 'focus');
+        const activation = { isActive: false };
+        Object.defineProperty(navigator, 'userActivation', {
+            configurable: true,
+            value: activation,
+        });
+        try {
+            controller.inputFn.value = 'draft';
+            controller.resetInput();
+            expect(controller.inputFn.value).toBe('');
+            expect(focus).not.toHaveBeenCalled();
+            activation.isActive = true;
+            controller.resetInput();
+            expect(focus).toHaveBeenCalledTimes(1);
+        } finally {
+            Reflect.deleteProperty(navigator, 'userActivation');
+        }
+    });
 });
 
 describe('ChatController send enablement', () => {

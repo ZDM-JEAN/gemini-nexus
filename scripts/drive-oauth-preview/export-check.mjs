@@ -46,36 +46,40 @@ async function exportDocuments(selection, token, fetcher, preview) {
                 results.push({ ok: false });
                 continue;
             }
-            const reader = response.body.getReader();
-            let size = 0;
-            const decoder = preview ? new TextDecoder('utf-8', { fatal: true }) : null;
-            let text = '';
-            try {
-                for (;;) {
-                    const { value, done } = await reader.read();
-                    if (done) break;
-                    size += value.byteLength;
-                    if (size > MAX_BYTES) throw new Error('Over limit');
-                    if (decoder) text += decoder.decode(value, { stream: true });
-                }
-                if (decoder) {
-                    const chars = Array.from(text + decoder.decode());
-                    results.push({
-                        ok: true,
-                        size,
-                        length: chars.length,
-                        text: chars.slice(0, 4000).join(''),
-                    });
-                } else results.push({ ok: true, size });
-            } catch {
-                await reader.cancel().catch(() => {});
-                results.push({ ok: false });
-            } finally {
-                reader.releaseLock();
-            }
+            results.push(await readTextExcerpt(response, preview));
         } catch {
             results.push({ ok: false });
         }
     }
     return results;
+}
+
+export async function readTextExcerpt(response, preview = true) {
+    if (!response.ok || !response.body) {
+        await response.body?.cancel();
+        return { ok: false };
+    }
+    const reader = response.body.getReader();
+    let size = 0;
+    const decoder = preview ? new TextDecoder('utf-8', { fatal: true }) : null;
+    let text = '';
+    try {
+        for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            size += value.byteLength;
+            if (size > MAX_BYTES) throw Error();
+            if (decoder) text += decoder.decode(value, { stream: true });
+        }
+        if (!decoder) return { ok: true, size };
+        text += decoder.decode();
+        if (text.includes('\0')) throw Error();
+        const chars = Array.from(text);
+        return { ok: true, size, length: chars.length, text: chars.slice(0, 4000).join('') };
+    } catch {
+        await reader.cancel().catch(() => {});
+        return { ok: false };
+    } finally {
+        reader.releaseLock();
+    }
 }

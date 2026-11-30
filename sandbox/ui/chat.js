@@ -1,3 +1,4 @@
+import { focusPrompt } from './prompt_focus.js';
 import { t } from '../core/i18n.js';
 import { copyToClipboard } from '../render/clipboard.js';
 import { cleanupLiveArtifacts } from '../render/artifacts.js';
@@ -18,6 +19,7 @@ export class ChatController {
         this.scrollFrame = null;
         this.resizeObserver = null;
         this.footerResizeObserver = null;
+        this.footerResizeFrame = null;
         this.observedResizeElements = new WeakSet();
         this.hasAttachments = false;
 
@@ -62,7 +64,7 @@ export class ChatController {
                     this.inputFn.style.height = `${this.inputFn.scrollHeight}px`;
                     this.updateFooterOffset?.();
                     this.syncSendEnabled?.();
-                    this.inputFn.focus();
+                    focusPrompt(this.inputFn);
                     setTimeout(() => this.sendBtn?.click(), 120);
                 }, 450);
             }
@@ -128,7 +130,13 @@ export class ChatController {
 
         if (!this.footerEl || typeof ResizeObserver === 'undefined') return;
 
-        this.footerResizeObserver = new ResizeObserver(() => this.updateFooterOffset());
+        this.footerResizeObserver = new ResizeObserver(() => {
+            if (this.footerResizeFrame !== null) return;
+            this.footerResizeFrame = window.requestAnimationFrame(() => {
+                this.footerResizeFrame = null;
+                this.updateFooterOffset();
+            });
+        });
         this.footerResizeObserver.observe(this.footerEl);
     }
 
@@ -137,8 +145,10 @@ export class ChatController {
 
         const rect = this.footerEl.getBoundingClientRect();
         const height = Math.ceil(rect.height || 0);
-        if (height > 0) {
-            document.documentElement.style.setProperty('--footer-height', `${height}px`);
+        const style = document.documentElement.style;
+        const nextOffset = `${height}px`;
+        if (height > 0 && style.getPropertyValue('--footer-height') !== nextOffset) {
+            style.setProperty('--footer-height', nextOffset);
         }
     }
 
@@ -282,7 +292,7 @@ export class ChatController {
             this.inputFn.value = '';
             this.inputFn.style.height = 'auto';
             this.updateFooterOffset();
-            this.inputFn.focus();
+            focusPrompt(this.inputFn);
         }
         this.syncSendEnabled();
     }

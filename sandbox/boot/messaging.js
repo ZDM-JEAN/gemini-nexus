@@ -77,10 +77,16 @@ export class AppMessageBridge {
 
     dispatch(action, payload, event) {
         if (action === 'DRIVE_RESULT') {
-            if (Array.isArray(payload)) {
-                document.getElementById('import-drive-btn').hidden = true;
-                for (const doc of payload) this.app.imageManager.addDriveExcerpt(doc);
-                this.ui.updateStatus('文档已加入本轮，可点附件上的 × 移除。');
+            if (Array.isArray(payload?.docs)) {
+                if ((this.app.sessionManager.currentSessionId ?? null) !== payload.sessionId) {
+                    this.ui.updateStatus('聊天已切换。这次没有加入 Drive 文档。');
+                    return;
+                }
+                for (const doc of payload.docs) this.app.imageManager.addDriveExcerpt(doc);
+                const skipped = payload.issues?.length
+                    ? ' 未加入：' + payload.issues.join('；')
+                    : '';
+                this.ui.updateStatus('文档已加入本轮，可点附件上的 × 移除。' + skipped);
             } else this.ui.updateStatus(payload);
             return;
         }

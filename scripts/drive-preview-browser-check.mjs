@@ -430,6 +430,34 @@ try {
             return result.result.value;
         };
         await until(() => inside("document.querySelector('#workbook-attachment-picker') !== null"));
+        if (release) {
+            await inside(`(() => {
+                window.chromeLayoutWarnings = [];
+                window.addEventListener('error', event => {
+                    if (event.message.includes('ResizeObserver loop')) chromeLayoutWarnings.push(event.message);
+                });
+                if (typeof ReportingObserver === 'function') {
+                    window.focusReportingObserver = new ReportingObserver(reports => {
+                        for (const report of reports) {
+                            if (report.body?.featureId === 'focus-without-user-activation')
+                                chromeLayoutWarnings.push(report.body.featureId);
+                        }
+                    }, { types: ['permissions-policy-violation'], buffered: true });
+                    focusReportingObserver.observe();
+                }
+                document.querySelector('#new-chat-composer-btn').click();
+                let step = 0;
+                const resizeDraft = () => {
+                    const input = document.querySelector('#prompt');
+                    input.value = step++ % 2 === 0 ? 'draft\\n'.repeat(20) : '';
+                    input.dispatchEvent(new Event('input', {bubbles:true}));
+                    if (step < 6) requestAnimationFrame(resizeDraft);
+                    else window.fixtureLayoutReady = true;
+                };
+                requestAnimationFrame(resizeDraft);
+            })()`);
+            await until(() => inside('window.fixtureLayoutReady'));
+        }
         const fixture = path.join(profile, 'synthetic-two-tabs.xlsx');
         const { createWorkbookFixture } = await import('./workbook-fixture.mjs');
         await writeFile(fixture, new Uint8Array(createWorkbookFixture()));
@@ -496,12 +524,19 @@ try {
             const { checkDailyDrive } = await import('./daily-drive-browser-check.mjs');
             await checkDailyDrive({
                 extension,
+                profile,
                 testTab,
                 cdp,
                 inside,
                 until,
                 receipt: workbookReceipt,
             });
+        }
+        if (release) {
+            assert.deepEqual(await inside('window.chromeLayoutWarnings'), []);
+            console.log(
+                'Chrome: no focus permissions report or ResizeObserver loop while resizing and sending.'
+            );
         }
         await cdp('Target.closeTarget', { targetId: testTab });
         console.log(

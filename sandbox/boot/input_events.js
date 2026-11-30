@@ -1,3 +1,4 @@
+import { focusPrompt } from '../ui/prompt_focus.js';
 import { resizeSelectToSelectedOption } from '../ui/model_select_width.js';
 import { initModelPicker, syncModelPicker } from '../ui/model_picker.js';
 
@@ -71,7 +72,7 @@ function focusInputAtEnd(inputFn, delayMs = 0) {
     if (!inputFn) return;
 
     const focusNow = () => {
-        inputFn.focus();
+        focusPrompt(inputFn);
         const textLength = inputFn.value.length;
         inputFn.setSelectionRange?.(textLength, textLength);
         inputFn.scrollTop = inputFn.scrollHeight;
